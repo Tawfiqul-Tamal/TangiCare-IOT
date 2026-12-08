@@ -42,8 +42,8 @@ backend\.venv\Scripts\python.exe backend\server.py
 Then open `http://localhost:8000/`.
 
 Optional environment variables:
-- `TANGICARE_ADMIN_PASSWORD` (sets the Admin password on startup; default local dev password is `Tamal@Admin2026` — **change this in cloud deployment!**)
-- `TANGICARE_SECRET` (Flask session signing secret)
+- `TANGICARE_ADMIN_PASSWORD` (sets or updates the Admin password on startup; if unset, a random password is generated for a new Admin account)
+- `TANGICARE_SECRET` (Flask session signing secret; if unset, a random secret is generated at startup)
 - `ANTHROPIC_API_KEY` (optional LLM enhancement for AI assistant)
 - `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (free instant Telegram SOS alerts — also configurable by Admin in the UI)
 - `CALLMEBOT_APIKEY` (free WhatsApp alerts — also configurable by Admin in the UI)
@@ -54,3 +54,10 @@ Optional environment variables:
 2. Connect that private repo to **Render** (uses `render.yaml`) or **Railway** (uses `Procfile` / `Dockerfile`).
 3. Set `TANGICARE_ADMIN_PASSWORD` and `TANGICARE_SECRET` in the host's Environment Variables.
 4. Share your public HTTPS URL (e.g., `https://tangicare-iot.onrender.com`). Anyone on any phone/laptop can test simulations, ML personal data, PDF reports, and nearest hospitals without your laptop being on — while only **Admin** (`username: admin`) can change system/SOS settings or moderate/delete records.
+
+### Vercel
+The root `pyproject.toml`, `requirements.txt`, and `vercel.json` configure Vercel to load `backend/server.py`, install `backend/requirements.txt`, and bundle the dashboard assets. Add these environment variables in the Vercel project settings:
+- `TANGICARE_ADMIN_PASSWORD` — choose a strong Admin password.
+- `TANGICARE_SECRET` — set a long random value for Flask session signing.
+
+Vercel's writable `/tmp` storage is temporary and instance-local, so SQLite data is not durable across instance replacements or deployments.

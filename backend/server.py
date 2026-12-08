@@ -6,6 +6,8 @@ from __future__ import annotations
 import logging
 import os
 import re
+import secrets
+import sys
 import urllib.parse
 from typing import Any
 
@@ -13,6 +15,10 @@ import requests
 from flask import Flask, Response, jsonify, request, send_from_directory, session
 from pydantic import BaseModel, ValidationError
 from werkzeug.middleware.proxy_fix import ProxyFix
+
+BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
+if BACKEND_DIR not in sys.path:
+    sys.path.insert(0, BACKEND_DIR)
 
 import db
 from hospitals import find_nearest_hospitals
@@ -25,7 +31,7 @@ logging.basicConfig(level=logging.INFO)
 
 app = Flask(__name__)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
-app.secret_key = os.getenv("TANGICARE_SECRET", "tangicare-iot-hci-secret-2026")
+app.secret_key = os.getenv("TANGICARE_SECRET") or secrets.token_hex(32)
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 DASHBOARD_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "dashboard"))
