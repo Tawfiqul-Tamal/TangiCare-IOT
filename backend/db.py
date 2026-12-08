@@ -2,13 +2,18 @@
 from __future__ import annotations
 
 import os
+import secrets
 import sqlite3
 import uuid
 from datetime import datetime, timedelta, timezone
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
-DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tangicare.db")
+DB_PATH = (
+    "/tmp/tangicare.db"
+    if os.getenv("VERCEL")
+    else os.path.join(os.path.dirname(os.path.abspath(__file__)), "tangicare.db")
+)
 
 
 def now_local_iso() -> str:
@@ -115,7 +120,7 @@ def init_db() -> None:
     conn.commit()
 
     # Ensure admin account exists (password configurable via TANGICARE_ADMIN_PASSWORD env var)
-    admin_pw = os.getenv("TANGICARE_ADMIN_PASSWORD", "Tamal@Admin2026")
+    admin_pw = os.getenv("TANGICARE_ADMIN_PASSWORD") or secrets.token_urlsafe(32)
     admin_row = cur.execute("SELECT id FROM users WHERE username = 'admin'").fetchone()
     if admin_row is None:
         cur.execute(
