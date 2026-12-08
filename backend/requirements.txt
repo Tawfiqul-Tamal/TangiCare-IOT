@@ -1,0 +1,13 @@
+flask
+pydantic
+anthropic
+twilio
+requests
+scikit-learn
+numpy
+pandas
+scipy
+joblib
+reportlab
+werkzeug
+gunicorn; sys_platform != 'win32'

@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d9488">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.json">
+<title>TangiCare-IoT · Smart Health Monitoring, ML & SOS</title>
+<style>
+:root{
+  --t:#e5eceb;--m:#a4b5b4;--g:#72c69b;--c:#67afb2;--accent:#38bdf8;
+  --page-bg:#111a1e;--orb-one:#214b55;--orb-two:#285444;
+  --glass-bg:rgba(224,241,237,.075);--glass-border:rgba(214,236,230,.16);--glass-shadow:rgba(0,0,0,.32);
+  --control-bg:rgba(218,237,232,.085);--control-border:rgba(214,236,230,.19);--control-hover:rgba(220,241,235,.16);
+  --canvas-bg:rgba(2,12,14,.26);--token-bg:rgba(214,236,230,.045);--overlay-bg:rgba(13,25,28,.65);
+  --log-color:#bfd2ce;--ring-track:rgba(214,236,230,.045);--ring-stroke:rgba(214,236,230,.16);--ring-muted:#a4b5b4;
+  --ecg-grid:rgba(214,236,230,.075);--card-inset:rgba(0,0,0,.16);--ok:#35e08a;--warn:#fb923c;--crit:#ef4444;--caut:#facc15;
+}
+:root[data-theme="light"]{
+  --t:#243532;--m:#566b66;--g:#3e8062;--c:#36787e;--accent:#0284c7;
+  --page-bg:#dce4df;--orb-one:#b9cbc8;--orb-two:#c3d0c4;
+  --glass-bg:rgba(244,248,245,.76);--glass-border:rgba(255,255,255,.72);--glass-shadow:rgba(40,57,51,.12);
+  --control-bg:rgba(234,240,235,.8);--control-border:rgba(72,94,84,.24);--control-hover:rgba(255,255,255,.95);
+  --canvas-bg:rgba(47,69,62,.1);--token-bg:rgba(229,237,230,.6);--overlay-bg:rgba(211,222,215,.9);
+  --log-color:#304742;--ring-track:rgba(41,63,55,.045);--ring-stroke:rgba(41,63,55,.22);--ring-muted:#566b66;
+  --ecg-grid:rgba(41,63,55,.1);--card-inset:rgba(255,255,255,.45);
+}
+*{box-sizing:border-box;margin:0}
+body{font:14px/1.5 "Segoe UI",system-ui,sans-serif;color:var(--t);min-height:100vh;background:var(--page-bg);overflow-x:hidden;transition:background .25s ease,color .25s ease}
+body:before,body:after{content:"";position:fixed;width:46vw;height:46vw;border-radius:50%;filter:blur(90px);opacity:.55;z-index:-1}
+body:before{background:var(--orb-one);top:-14vw;left:-10vw}
+body:after{background:var(--orb-two);bottom:-16vw;right:-10vw}
+.w{max-width:1320px;margin:0 auto;padding:16px;display:grid;gap:16px}
+.g{background:var(--glass-bg);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);border:1px solid var(--glass-border);border-radius:20px;box-shadow:0 8px 32px var(--glass-shadow);padding:16px;transition:background .25s ease,border-color .25s ease}
+h1{font-size:21px;line-height:1.2}
+h1 small{display:block;font-size:11px;color:var(--m);font-weight:400;margin-top:3px}
+h2{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--m);margin-bottom:10px}
+h3{font-size:15px;font-weight:700;margin-bottom:6px}
+.r{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,input,select,textarea{font:inherit;color:var(--t);background:var(--control-bg);border:1px solid var(--control-border);border-radius:12px;padding:7px 12px;transition:background .2s ease,border-color .2s ease}
+button{cursor:pointer}
+button:hover{background:var(--control-hover)}
+button.on{background:rgba(56,189,248,.28);border-color:var(--c);font-weight:600}
+button.primary{background:linear-gradient(135deg,#0d9488,#0284c7);border-color:rgba(56,189,248,.5);color:#fff;font-weight:600}
+button.primary:hover{filter:brightness(1.08)}
+button.danger{background:rgba(239,68,68,.24);border-color:rgba(239,68,68,.55);color:#fecaca;font-weight:600}
+:root[data-theme="light"] button.danger{color:#991b1b}
+.pill{padding:4px 11px;border-radius:99px;font-size:11.5px;border:1px solid var(--control-border);display:inline-flex;align-items:center;gap:5px}
+.topbar{position:relative;overflow:hidden;padding:16px 20px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px}
+.topbar:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,#38bdf8,var(--g),transparent 82%);opacity:.9}
+.brand{display:flex;align-items:center;gap:13px}
+.brand-mark{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border:1px solid rgba(103,175,178,.4);border-radius:15px;background:linear-gradient(145deg,rgba(103,175,178,.24),rgba(114,198,155,.14));color:var(--c);font-size:15px;font-weight:800;letter-spacing:.08em}
+.brand-overline{display:block;color:var(--c);font-size:9px;font-weight:700;letter-spacing:.16em;margin-bottom:2px}
+.header-actions{display:grid;justify-items:end;gap:8px;flex:1}
+.header-buttons button{padding:6px 10px;font-size:12px}
+.navtabs{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px;align-items:center;justify-content:space-between}
+.navtabs-left{display:flex;gap:7px;flex-wrap:wrap}
+.navtabs button.active{background:linear-gradient(135deg,rgba(13,148,136,.38),rgba(2,132,199,.32));border-color:var(--accent);font-weight:700}
+.view{display:none;gap:16px}
+.view.active{display:grid}
+.grid{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+.v{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:960px){.grid,.v,.two,.three{grid-template-columns:1fr}.header-actions{justify-items:start}}
+canvas{width:100%;height:230px;display:block;border-radius:12px;background:var(--canvas-bg)}
+.big{font-size:32px;font-weight:700}.u{font-size:12.5px;color:var(--m);font-weight:400}
+.card{position:relative;transition:.25s}.card.off{opacity:.45;filter:grayscale(.7)}
+.card.off:after{content:"Place the " attr(data-k) " token";position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:13px;background:var(--overlay-bg);border-radius:20px}
+.badge{display:inline-block;padding:6px 18px;border-radius:99px;font-weight:700;font-size:17px}
+.base{display:grid;place-items:center;gap:10px}
+.slots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.tk{width:58px;padding:8px 2px;text-align:center;border-radius:15px;font-size:10px;cursor:pointer;border:1px dashed var(--control-border);background:var(--token-bg);user-select:none}
+.tk b{display:block;font-size:21px}.tk.p{border-style:solid;background:rgba(56,189,248,.28);border-color:#38bdf8;box-shadow:0 0 14px rgba(56,189,248,.45)}
+.ctl{display:flex;gap:24px;align-items:center;justify-content:center}
+#knob{cursor:grab;touch-action:none}
+#knob circle{fill:var(--glass-bg);stroke:var(--m)}
+#knob line{stroke:#0ea5e9}
+#emg{width:80px;height:80px;border-radius:50%;border:0;color:#fff;background:radial-gradient(circle at 35% 30%,#ff8a80,#e53935 60%,#b71c1c);box-shadow:0 6px 18px rgba(229,57,53,.5);font-size:11px;font-weight:700}
+.bar{height:6px;border-radius:9px;background:rgba(255,255,255,.12);margin:4px 0 8px}.bar i{display:block;height:100%;border-radius:9px;background:var(--c);transition:width .25s}
+#log{height:145px;overflow:auto;font:11.5px ui-monospace,Consolas,monospace;color:var(--log-color);background:var(--canvas-bg);border-radius:12px;padding:8px;white-space:pre-wrap}
+.box{padding:12px 14px;border-radius:14px;border:1px solid var(--glass-border);background:var(--card-inset)}
+.critical-dual{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+@media(max-width:800px){.critical-dual{grid-template-columns:1fr}}
+.op-card{padding:14px;border-radius:16px;border:1px solid rgba(239,68,68,.45);background:rgba(239,68,68,.1)}
+.op-card.ai{border-color:rgba(56,189,248,.45);background:rgba(56,189,248,.09)}
+.med-box{margin-top:10px;padding:12px 14px;border-radius:14px;border:1px solid rgba(250,204,21,.45);background:rgba(250,204,21,.08);display:none}
+.breath-circle{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12px;background:radial-gradient(circle,rgba(56,189,248,.45),rgba(13,148,136,.2));border:2px solid var(--accent);transition:transform 1s ease}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--glass-border);text-align:left;vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--m)}
+.modal-back{position:fixed;inset:0;background:rgba(5,12,18,.72);backdrop-filter:blur(8px);display:none;place-items:center;z-index:50;padding:16px}
+.modal-back.open{display:grid}
+.modal{max-width:460px;width:100%;padding:22px;display:grid;gap:12px}
+#toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;display:none;max-width:92vw;text-align:center;background:rgba(15,23,42,.92);color:#fff;border:1px solid rgba(56,189,248,.45);padding:10px 18px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.dev{position:relative;display:grid;gap:16px;overflow:hidden;padding:22px}
+.dev:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,#38bdf8,#35e08a)}
+.dev-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.av{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;font-size:22px;font-weight:700;background:linear-gradient(135deg,#38bdf8,#35e08a);color:#06142e}
+.dev-details{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:700px){.dev-details{grid-template-columns:1fr}}
+.dev-detail{padding:11px 13px;border:1px solid var(--glass-border);border-radius:12px;background:var(--token-bg)}
+.dev-detail span{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--m);margin-bottom:3px}
+footer{text-align:center;color:var(--m);font-size:12px}
+a.btn-link{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:11px;text-decoration:none;color:var(--t);background:var(--control-bg);border:1px solid var(--control-border);font-size:12px}
+a.btn-link:hover{background:var(--control-hover)}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+
+<!-- Login / Register Modal -->
+<div class="modal-back" id="authModal">
+  <div class="g modal">
+    <div class="r" style="justify-content:space-between">
+      <h3 id="authTitle">Patient Sign In</h3>
+      <button onclick="closeAuth()">✕</button>
+    </div>
+    <div class="r">
+      <button id="tabLogin" class="on" onclick="setAuthMode('login')">Sign In</button>
+      <button id="tabReg" onclick="setAuthMode('register')">Register New Patient</button>
+      <button class="primary" onclick="demoLogin()">Demo Login (P1)</button>
+    </div>
+    <input id="auUser" placeholder="Username (e.g. patient1)">
+    <input id="auPass" type="password" placeholder="Password (demo: tangicare123)">
+    <div id="regFields" style="display:none;gap:10px">
+      <input id="auName" placeholder="Full Name" style="width:100%">
+      <input id="auPhone" placeholder="Patient Phone (e.g. +88017...)" style="width:100%">
+      <input id="auRelName" placeholder="Relative Name" style="width:100%">
+      <input id="auRelPhone" placeholder="Relative Phone (for SOS)" style="width:100%">
+    </div>
+    <button class="primary" id="auSubmit" onclick="submitAuth()">Sign In</button>
+    <div class="u" id="authMsg">Demo account: <b>patient1</b> / <b>tangicare123</b></div>
+  </div>
+</div>
+
+<div class="w">
+  <!-- Header -->
+  <header class="g topbar">
+    <div class="brand">
+      <span class="brand-mark">TC</span>
+      <div>
+        <span class="brand-overline">HUMAN–COMPUTER INTERACTION · MIT-BIH ML · SOS</span>
+        <h1>TangiCare-IoT<small>ESP32 Tangible Health Monitor · ML Arrhythmia Detection · PDF &amp; Nearest ER</small></h1>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="r">
+        <span id="cs" class="pill">● Simulation</span>
+        <span id="userPill" class="pill">👤 Guest (P1)</span>
+        <button id="authBtn" onclick="openAuth()">Sign In / Register</button>
+      </div>
+      <div class="r header-buttons">
+        <button id="bc">Connect hardware</button>
+        <button id="bs" class="on">Simulation</button>
+        <button id="bv" class="on">Voice</button>
+        <button id="bl">EN</button>
+        <button id="bt" class="on">Token mode</button>
+        <button id="bd">Demo timers</button>
+        <button id="themeToggle" type="button">☀ Light mode</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Interactive Multi-View Nav -->
+  <nav class="g navtabs">
+    <div class="navtabs-left" id="navTabs">
+      <button class="active" data-view="dashboard">📊 Live Monitor</button>
+      <button data-view="ml">🧠 ML &amp; Personal Test</button>
+      <button data-view="report">📄 Health Report &amp; PDF</button>
+      <button data-view="hospitals">🏥 Doctors &amp; Nearest Hospitals</button>
+      <button data-view="history">🕒 Patient DB &amp; SOS Setup</button>
+    </div>
+    <div class="r">
+      <button class="primary" onclick="quickReportAndOpen()">⚡ Quick Report + PDF</button>
+      <button onclick="saveSnapshot('manual')">💾 Save Record</button>
+    </div>
+  </nav>
+
+  <!-- VIEW 1: LIVE DASHBOARD -->
+  <main class="view active" id="view-dashboard">
+    <section class="grid">
+      <div class="g">
+        <div class="r" style="justify-content:space-between;margin-bottom:8px">
+          <h2 style="margin:0">Live ECG <span id="win" class="u"></span></h2>
+          <span class="pill" id="mlBadge">🧠 ML: Loading MIT-BIH model...</span>
+        </div>
+        <canvas id="cv"></canvas>
+        <div class="r" style="margin-top:8px">
+          <span class="pill" id="dv">Device state: –</span>
+          <span class="pill" id="fz">Live</span>
+          <span class="u">Knob: turn = window · press = freeze · orange band = uneven beat spacing</span>
+        </div>
+      </div>
+
+      <div class="g">
+        <h2>Status &amp; Risk Breakdown</h2>
+        <div id="lv" class="badge">IDLE</div>
+        <div class="u" style="margin:8px 0">Risk points: <b id="pt">0</b> · <span id="cd"></span></div>
+        <div id="fx"></div>
+        <div class="r" style="margin-top:8px">
+          <button id="cancelBtn" onclick="cancel()" style="display:none" class="primary">✓ I am OK (Cancel SOS)</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="v">
+      <div class="g card" data-k="LUNGS" data-n="LUNGS"><h2>SpO₂</h2><div class="big"><span id="o">97</span><span class="u"> %</span></div><div class="u">Pulse <b id="pu">72</b> bpm</div></div>
+      <div class="g card" data-k="HEART" data-n="HEART"><h2>Heart rate</h2><div class="big"><span id="h">72</span><span class="u"> bpm</span></div><div class="u" id="le">Electrodes OK</div></div>
+      <div class="g card" data-k="THERMO" data-n="THERMO"><h2>Body temp (est.)</h2><div class="big"><span id="b">36.7</span><span class="u"> °C</span></div><div class="u">Skin sensor, calibrated</div></div>
+      <div class="g card" data-k="ROOM" data-n="ROOM"><h2>Room</h2><div class="big"><span id="rt">28.0</span><span class="u"> °C</span></div><div class="u"><b id="rh">60</b> % humidity</div></div>
+    </section>
+
+    <section class="two">
+      <div class="g base">
+        <h2 style="align-self:start">Tangible base station</h2>
+        <svg id="ring" width="190" height="190" viewBox="0 0 190 190"></svg>
+        <div class="slots" id="sl"></div>
+        <div class="ctl">
+          <svg id="knob" width="86" height="86" viewBox="0 0 86 86"><circle cx="43" cy="43" r="38"/><line id="kl" x1="43" y1="43" x2="43" y2="12" stroke-width="5" stroke-linecap="round"/></svg>
+          <button id="emg">HOLD 3 s<br>EMERGENCY</button>
+        </div>
+        <div class="u">Click tokens · turn/click knob · tap = cancel alert · hold 3s = immediate SOS</div>
+      </div>
+
+      <div class="g">
+        <h2>Condition-Aware AI Feedback &amp; Stabilization</h2>
+        <div id="ad" class="box" style="min-height:84px"></div>
+
+        <!-- Mild / Caution Meditation & Hydration Widget -->
+        <div id="medBox" class="med-box">
+          <div class="r" style="justify-content:space-between">
+            <div>
+              <b>🧘 Guided 4-7-8 Calm Breathing &amp; Hydration</b>
+              <div class="u" id="medInstruction">Mild condition detected. Drink 1 glass of water and follow the breathing circle.</div>
+            </div>
+            <div class="breath-circle" id="breathOrb">Ready</div>
+          </div>
+          <div class="r" style="margin-top:8px">
+            <button class="primary" id="medBtn" onclick="toggleMeditation()">▶ Start 4-7-8 Meditation</button>
+            <button onclick="logWater()">💧 Drank Water (Stabilize)</button>
+          </div>
+        </div>
+
+        <!-- Critical / Warning Dual Options (OP-1 Doctor/Hospital + OP-2 AI Urgent Advice) -->
+        <div id="criticalDual" class="critical-dual" style="display:none">
+          <div class="op-card">
+            <h3 style="color:#fca5a5">OP-1: On-Duty Doctor &amp; Nearest Hospital</h3>
+            <div id="op1Body" class="u" style="color:var(--t);font-size:12.5px">Loading nearest hospital &amp; shift roster...</div>
+            <div class="r" style="margin-top:8px">
+              <button class="danger" onclick="switchView('hospitals')">🏥 View All / Hospitalize</button>
+              <a id="op1Map" class="btn-link" target="_blank" href="#">🗺️ Directions</a>
+            </div>
+          </div>
+          <div class="op-card ai">
+            <h3 style="color:#7dd3fc">OP-2: AI Urgent Advice &amp; SOS</h3>
+            <div id="op2Body" class="u" style="color:var(--t);font-size:12.5px"></div>
+            <div class="r" style="margin-top:8px">
+              <button class="primary" onclick="triggerUrgentSOS('MANUAL_ESCALATE')">🚨 Send SOS Now</button>
+              <button onclick="cancel()">✓ I'm Responding</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="r" style="margin:10px 0">
+          <button id="sp">🔊 Read aloud</button>
+          <span class="u">Place ADVICE token to auto-speak</span>
+        </div>
+        <h2>Test Scenarios</h2>
+        <div class="r" id="sc"></div>
+      </div>
+    </section>
+
+    <section class="two">
+      <div class="g">
+        <h2>AI Assistant Chat (Bilingual EN / বাংলা)</h2>
+        <div id="ch" class="box" style="height:150px;overflow:auto"></div>
+        <div class="r" style="margin-top:8px">
+          <input id="cq" placeholder="Ask: condition, meditation, nearest doctor, why critical?" style="flex:1">
+          <button id="ca" class="primary">Ask</button>
+          <button id="cm">🎤</button>
+        </div>
+        <input id="ab" placeholder="Backend URL (auto: same host)" style="width:100%;margin-top:8px;font-size:12px">
+      </div>
+      <div class="g">
+        <h2>HRV Trends &amp; Recent Alerts</h2>
+        <canvas id="tr" style="height:105px"></canvas>
+        <div class="r" style="margin:8px 0">
+          <span class="pill">HRV RMSSD <b id="hv">–</b> ms</span>
+          <button id="ex">Export CSV</button>
+          <button onclick="switchView('history')">Full DB History →</button>
+        </div>
+        <div id="al" class="u" style="max-height:70px;overflow:auto"></div>
+      </div>
+    </section>
+
+    <section class="g">
+      <h2>ESP32 Serial Monitor</h2>
+      <div id="log"></div>
+      <div class="r" style="margin-top:8px">
+        <input id="ci" placeholder="Command (e.g. scenario 3, T1, hr 120, clear)" style="flex:1">
+        <button id="cb">Send</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- VIEW 2: ML & PERSONAL TEST LAB -->
+  <section class="view" id="view-ml">
+    <div class="two">
+      <div class="g">
+        <h2>GitHub MIT-BIH Arrhythmia ML Model</h2>
+        <div id="mlInfoBox" class="box">Loading model metrics...</div>
+        <div class="r" style="margin-top:10px">
+          <button class="primary" onclick="runVerificationSuite()">▶ Run Personal &amp; MIT-BIH Test Suite</button>
+        </div>
+        <div id="suiteResults" style="margin-top:10px;display:grid;gap:8px"></div>
+      </div>
+
+      <div class="g">
+        <h2>Test with Personal Data (ECG + Vitals)</h2>
+        <p class="u" style="margin-bottom:10px">Enter your personal vitals and optional ECG CSV/values (or load a personal preset) to test the trained GitHub ML model and store the record.</p>
+        <div class="r" style="margin-bottom:8px">
+          <button onclick="fillPersonalPreset('normal')">Load: Resting Normal</button>
+          <button onclick="fillPersonalPreset('mild')">Load: Mild Stress</button>
+          <button onclick="fillPersonalPreset('critical')">Load: Ectopic / Critical</button>
+        </div>
+        <div class="three" style="margin-bottom:10px">
+          <div><label class="u">Heart Rate (BPM)</label><input id="pBpm" type="number" value="74" style="width:100%"></div>
+          <div><label class="u">SpO₂ (%)</label><input id="pSpo2" type="number" value="98" style="width:100%"></div>
+          <div><label class="u">Body Temp (°C)</label><input id="pTemp" type="number" step="0.1" value="36.7" style="width:100%"></div>
+        </div>
+        <div class="r" style="margin-bottom:8px">
+          <label class="r"><input id="pIrreg" type="checkbox"> Irregular / Ectopic Rhythm</label>
+          <label class="u">Sampling Rate (Hz): <input id="pFs" type="number" value="250" style="width:85px"></label>
+        </div>
+        <div style="margin-bottom:8px">
+          <label class="u">Upload Personal ECG (.csv / .txt) or paste comma-separated samples (optional):</label>
+          <input type="file" id="pFile" accept=".csv,.txt" style="width:100%;margin:4px 0">
+          <textarea id="pSamples" rows="3" placeholder="Optional: 0.02, 0.05, 0.14, 0.98, -0.21, ... (leave blank to synthesize ECG from your BPM)" style="width:100%"></textarea>
+        </div>
+        <button class="primary" onclick="testPersonalData()">🧪 Run ML Inference on Personal Data</button>
+        <div id="personalResult" class="box" style="margin-top:12px;display:none"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: HEALTH REPORT & PDF EXPORT -->
+  <section class="view" id="view-report">
+    <div class="g">
+      <div class="r" style="justify-content:space-between;margin-bottom:10px">
+        <div>
+          <h2 style="margin:0">Patient Health Report &amp; PDF Export</h2>
+          <p class="u">Includes Patient Phone Number, Vitals, ML Arrhythmia Result, AI Advice, On-Duty Doctor &amp; Clickable Dashboard Link.</p>
+        </div>
+        <div class="r">
+          <button class="primary" onclick="generateReport()">📄 Generate New Report</button>
+          <button id="btnDownloadPdf" onclick="downloadCurrentPdf()" disabled>⬇ Export PDF</button>
+          <button id="btnOpenDashLink" onclick="switchView('dashboard')" disabled>🔗 Open in Dashboard</button>
+        </div>
+      </div>
+      <div id="reportPreview" class="box">Click <b>Generate New Report</b> above to compile your live readings, ML classification, patient phone number, and nearest doctor recommendation.</div>
+    </div>
+    <div class="g">
+      <h2>Saved Reports History</h2>
+      <div style="overflow:auto">
+        <table>
+          <thead><tr><th>Report ID</th><th>Date &amp; Time</th><th>Patient &amp; Number</th><th>Vitals</th><th>ML Class</th><th>Level</th><th>Actions</th></tr></thead>
+          <tbody id="reportsTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 4: DOCTORS & NEAREST HOSPITALS -->
+  <section class="view" id="view-hospitals">
+    <div class="g">
+      <div class="r" style="justify-content:space-between">
+        <div>
+          <h2 style="margin:0">Nearest Hospitals &amp; Live Shift Doctors</h2>
+          <div class="u" id="shiftBanner">Checking current local time &amp; duty shift...</div>
+        </div>
+        <div class="r">
+          <button class="primary" onclick="detectLocation()">📍 Use My GPS Location</button>
+          <select id="areaPreset" onchange="loadHospitals()">
+            <option value="kuratoli_aiub">Kuratoli / AIUB Campus</option>
+            <option value="bashundhara">Bashundhara R/A</option>
+            <option value="banani">Banani</option>
+            <option value="gulshan">Gulshan-2</option>
+            <option value="uttara">Uttara Sector 7</option>
+            <option value="dhanmondi">Dhanmondi 27</option>
+            <option value="mirpur">Mirpur 10</option>
+            <option value="shahbagh">Shahbagh</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="g" style="margin-bottom:12px">
+      <div class="r" style="justify-content:space-between">
+        <div>
+          <h3 style="margin:0">👨‍⚕️ Dr. Md. Tawfiqul Islam Tamal</h3>
+          <div class="u">+880 1850-026233</div>
+        </div>
+        <div class="r">
+          <a class="btn-link" href="tel:+8801850026233">📞 Call</a>
+          <a class="btn-link" href="https://www.google.com/maps/dir/?api=1&amp;destination=BRRI+Medical+Center%2C+Bangladesh+Rice+Research+Institute%2C+Gazipur" target="_blank" rel="noopener">🗺️ Directions to BRRI Medical</a>
+        </div>
+      </div>
+    </div>
+    <div id="hospitalCards" class="two"></div>
+  </section>
+
+  <!-- VIEW 5: PATIENT DATABASE & SOS SETUP -->
+  <section class="view" id="view-history">
+    <div class="g">
+      <div class="r" style="justify-content:space-between;margin-bottom:8px">
+        <h2 style="margin:0">Patient Profile &amp; Telegram / WhatsApp SOS Settings</h2>
+        <span class="pill" id="adminLockNotice">🔒 Project config &amp; SOS credentials protected (Admin only)</span>
+      </div>
+      <div class="three">
+        <div><label class="u">Patient Name</label><input id="profName" style="width:100%"></div>
+        <div><label class="u">Patient Phone Number</label><input id="profPhone" style="width:100%" placeholder="+88017..."></div>
+        <div><label class="u">Relative Name</label><input id="rn" style="width:100%" placeholder="Guardian Name"></div>
+        <div><label class="u">Relative Phone (WhatsApp/SMS/Call)</label><input id="rp" style="width:100%" placeholder="+8801850026233"></div>
+        <div class="admin-only" style="display:none"><label class="u">Telegram Bot Token (Admin Only)</label><input id="tgTok" style="width:100%" placeholder="123456:ABC-DEF..."></div>
+        <div class="admin-only" style="display:none"><label class="u">Telegram Chat ID (Admin Only)</label><input id="tgChat" style="width:100%" placeholder="e.g. 987654321"></div>
+        <div class="admin-only" style="display:none"><label class="u">CallMeBot WhatsApp Key (Admin Only)</label><input id="cmbKey" style="width:100%" placeholder="Free key from @CallMeBot"></div>
+        <div class="admin-only" style="display:none"><label class="u">Custom Webhook URL (Admin Only)</label><input id="wh" style="width:100%" placeholder="https://..."></div>
+      </div>
+      <div class="r" style="margin-top:10px">
+        <button class="primary" id="saveProfBtn" onclick="saveProfile()">💾 Save Profile</button>
+        <button class="primary admin-only" style="display:none" onclick="saveAdminSettings()">🛡️ Save Global Admin SOS Config</button>
+        <button class="danger" onclick="triggerUrgentSOS('TEST_ALERT')">🚨 Test Telegram / WhatsApp SOS</button>
+      </div>
+      <div id="sosTestResult" class="box" style="margin-top:10px;display:none"></div>
+    </div>
+
+    <div class="g admin-only" id="adminPanel" style="display:none">
+      <div class="r" style="justify-content:space-between;margin-bottom:8px">
+        <h2 style="margin:0">🛡️ Admin Control Panel (All Patients &amp; Records)</h2>
+        <button onclick="loadAdminOverview()">↻ Refresh Admin Data</button>
+      </div>
+      <div class="two">
+        <div>
+          <h3>Registered Accounts</h3>
+          <div style="overflow:auto;max-height:220px">
+            <table><thead><tr><th>Code</th><th>Username</th><th>Name</th><th>Role</th><th>Phone</th></tr></thead><tbody id="adminUsersTable"></tbody></table>
+          </div>
+        </div>
+        <div>
+          <h3>All Records Moderation</h3>
+          <div style="overflow:auto;max-height:220px">
+            <table><thead><tr><th>Time</th><th>Patient</th><th>Vitals</th><th>Level</th><th>Action</th></tr></thead><tbody id="adminRecordsTable"></tbody></table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="two">
+      <div class="g">
+        <h2>Patient Vitals &amp; ML Records (with Timing)</h2>
+        <div style="overflow:auto;max-height:320px">
+          <table>
+            <thead><tr><th>Time</th><th>Patient</th><th>Vitals</th><th>ML</th><th>Level</th><th>Source</th></tr></thead>
+            <tbody id="recordsTable"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="g">
+        <h2>SOS &amp; Alert Dispatch Log</h2>
+        <div style="overflow:auto;max-height:320px">
+          <table>
+            <thead><tr><th>Time</th><th>Channel</th><th>Recipient</th><th>Status</th></tr></thead>
+            <tbody id="alertsTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Developer Credit -->
+  <section class="g dev">
+    <div class="dev-head">
+      <div class="av">MT</div>
+      <div>
+        <span class="brand-overline">PROJECT DEVELOPER</span>
+        <h2 style="font-size:18px;text-transform:none;letter-spacing:0;color:var(--t);margin:0">Md. Tawfiqul Islam Tamal</h2>
+        <span class="pill" style="margin-top:4px">STUDENT ID · <b>23-52978-3</b></span>
+      </div>
+      <span class="pill" style="margin-left:auto">HCI PROJECT · ML + IoT</span>
+    </div>
+    <div class="dev-details">
+      <div class="dev-detail"><span>Department</span><strong>Computer Science (CS)</strong></div>
+      <div class="dev-detail"><span>University</span><strong>American International University-Bangladesh (AIUB)</strong></div>
+      <div class="dev-detail"><span>Course · Project</span><strong>Human–Computer Interaction (HCI) · TangiCare-IoT</strong></div>
+    </div>
+  </section>
+
+  <footer class="g">© 2026 TangiCare-IoT · Educational prototype trained on MIT-BIH Arrhythmia (GitHub). Not a certified medical device.</footer>
+</div>
+
+<script>
+const $=i=>document.getElementById(i);
+const N=['HEART','LUNGS','THERMO','ROOM','ADVICE'],IC=['❤️','🫁','🌡️','🏠','🔊'];
+const COL={IDLE:'#cbd5e1',MEASURING:'#38bdf8',NORMAL:'#35e08a',CAUTION:'#facc15',WARNING:'#fb923c',CRITICAL:'#ef4444',POOR:'#a855f7'};
+const WIN=[5,10,30],FS=250;
+const ST=n=>{try{return localStorage[n]||''}catch(e){return''}},SV=(n,v)=>{try{localStorage[n]=v}catch(e){}};
+
+const S={
+  sim:1,port:0,w:0,v:72,o:97,b:36.7,rt:28,rh:60,lo:0,irr:false,
+  tok:{},tm:1,lv:'IDLE',st:'IDLE',pts:0,cand:'',ct:0,pend:0,cool:0,
+  win:1,frz:0,bn:0,voice:1,dm:0,buf:[],dev:'–',ph:0,kn:0,
+  emergency:0,alertSent:0,hl:0,fk:1,rj:0,adv:'',pl:'',
+  ml:{predicted_class:'N',class_name:'Normal Sinus',confidence:94.0},
+  user:null,lat:null,lng:null,nearest:null,lastReport:null,
+  authMode:'login',medTimer:null,lastDbSave:0
+};
+
+const apiBase=()=>($('ab').value||location.origin).trim().replace(/\/$/,'');
+$('ab').value=ST('ab')||(location.protocol==='file:'?'http://localhost:8000':location.origin);
+$('ab').onchange=()=>SV('ab',$('ab').value);
+
+// Theme
+const setTheme=mode=>{
+  const light=mode==='light';
+  document.documentElement.dataset.theme=light?'light':'dark';
+  SV('tangicare-theme',light?'light':'dark');
+  $('themeToggle').textContent=light?'☾ Dark mode':'☀ Light mode';
+};
+setTheme(ST('tangicare-theme')==='light'?'light':'dark');
+$('themeToggle').onclick=()=>setTheme(document.documentElement.dataset.theme==='light'?'dark':'light');
+
+const toast=t=>{const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e._tm);e._tm=setTimeout(()=>e.style.display='none',5200)};
+const log=t=>{const l=$('log');l.textContent+=t+'\n';l.scrollTop=l.scrollHeight;if(l.textContent.length>9e3)l.textContent=l.textContent.slice(-6e3)};
+function alog(t){const e=$('al');e.innerHTML=`<div>${new Date().toLocaleTimeString()} · ${t}</div>`+e.innerHTML}
+
+// Navigation
+function switchView(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+name));
+  document.querySelectorAll('#navTabs button').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
+  if(name==='ml')loadMlInfo();
+  if(name==='hospitals')loadHospitals();
+  if(name==='history'){loadRecords();loadAlerts();if(S.user&&S.user.role==='admin')loadAdminOverview();}
+  if(name==='report')loadReports();
+}
+$('navTabs').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.view)switchView(b.dataset.view)};
+
+// Auth
+function openAuth(){$('authModal').classList.add('open')}
+function closeAuth(){$('authModal').classList.remove('open')}
+function setAuthMode(m){
+  S.authMode=m;
+  $('tabLogin').classList.toggle('on',m==='login');
+  $('tabReg').classList.toggle('on',m==='register');
+  $('regFields').style.display=m==='register'?'grid':'none';
+  $('authTitle').textContent=m==='register'?'Register New Patient':'Patient Sign In';
+  $('auSubmit').textContent=m==='register'?'Create Account':'Sign In';
+}
+async function demoLogin(){$('auUser').value='patient1';$('auPass').value='tangicare123';setAuthMode('login');await submitAuth();}
+async function submitAuth(){
+  const ep=S.authMode==='register'?'/api/auth/register':'/api/auth/login';
+  const payload={
+    username:$('auUser').value.trim(),password:$('auPass').value,
+    full_name:$('auName').value.trim(),phone:$('auPhone').value.trim(),
+    relative_name:$('auRelName').value.trim(),relative_phone:$('auRelPhone').value.trim()
+  };
+  try{
+    const r=await fetch(apiBase()+ep,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const j=await r.json();
+    if(!r.ok)return $('authMsg').textContent=j.error||'Auth failed';
+    applyUser(j.user);closeAuth();toast('Signed in as '+j.user.full_name+' ('+j.user.patient_code+')');
+  }catch(e){$('authMsg').textContent='Error: '+e.message}
+}
+function applyUser(u){
+  S.user=u;
+  const adm=!!(u&&u.role==='admin');
+  document.querySelectorAll('.admin-only').forEach(el=>el.style.display=adm?'block':'');
+  if($('adminPanel'))$('adminPanel').style.display=adm?'grid':'none';
+  if($('adminLockNotice'))$('adminLockNotice').textContent=adm?'🛡️ Admin Mode Unlocked (Full Control)':'🔒 Project config & SOS credentials protected (Admin only)';
+  if(u){
+    $('userPill').textContent=(adm?'🛡️ ADMIN · ':'👤 '+u.patient_code+' · ')+u.full_name;
+    $('authBtn').textContent='Switch / Logout';
+    $('authBtn').onclick=async()=>{await fetch(apiBase()+'/api/auth/logout',{method:'POST'});applyUser(null);toast('Signed out');};
+    $('profName').value=u.full_name||'';$('profPhone').value=u.phone||'';
+    $('rn').value=u.relative_name||'';$('rp').value=u.relative_phone||'';
+    if(adm){
+      $('tgTok').value=u.telegram_bot_token||'';$('tgChat').value=u.telegram_chat_id||'';
+      $('cmbKey').value=u.callmebot_apikey||'';
+      loadAdminOverview();
+    }
+  }else{
+    $('userPill').textContent='👁️ Guest Preview (P1)';
+    $('authBtn').textContent='Sign In / Register';
+    $('authBtn').onclick=openAuth;
+  }
+}
+async function loadMe(){
+  try{const r=await fetch(apiBase()+'/api/auth/me');const j=await r.json();if(j.user)applyUser(j.user);else applyUser(null);}catch(e){}
+  if(!$('rn').value)$('rn').value=ST('rn')||'Emergency Guardian';
+  if(!$('rp').value)$('rp').value=ST('rp')||'+8801850026233';
+  if(!$('profPhone').value)$('profPhone').value=ST('profPhone')||'+8801711000001';
+  if(!$('profName').value)$('profName').value=ST('profName')||'Patient 1 (P1)';
+}
+async function saveProfile(){
+  if(!S.user)return toast('Sign in to save profile changes. Demo & system settings are Admin-protected.');
+  const body={
+    full_name:$('profName').value.trim(),phone:$('profPhone').value.trim(),
+    relative_name:$('rn').value.trim(),relative_phone:$('rp').value.trim(),
+  };
+  const r=await fetch(apiBase()+'/api/auth/profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json();
+  if(!r.ok)return toast(j.error||'Update blocked.');
+  if(j.user)applyUser(j.user);
+  toast('Profile updated!');
+}
+async function saveAdminSettings(){
+  const body={
+    telegram_bot_token:$('tgTok').value.trim(),telegram_chat_id:$('tgChat').value.trim(),
+    callmebot_apikey:$('cmbKey').value.trim(),default_relative_phone:$('rp').value.trim()
+  };
+  const r=await fetch(apiBase()+'/api/admin/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json();
+  if(!r.ok)return toast(j.error||'Admin access required.');
+  SV('wh',$('wh').value.trim());
+  toast('Global Admin SOS settings saved securely!');
+}
+async function loadAdminOverview(){
+  try{
+    const r=await fetch(apiBase()+'/api/admin/overview');if(!r.ok)return;
+    const j=await r.json();
+    if(j.settings){
+      if(j.settings.telegram_bot_token&&!$('tgTok').value)$('tgTok').value=j.settings.telegram_bot_token;
+      if(j.settings.telegram_chat_id&&!$('tgChat').value)$('tgChat').value=j.settings.telegram_chat_id;
+      if(j.settings.callmebot_apikey&&!$('cmbKey').value)$('cmbKey').value=j.settings.callmebot_apikey;
+    }
+    $('adminUsersTable').innerHTML=j.users.map(u=>`<tr><td><b>${u.patient_code}</b></td><td>${u.username}</td><td>${u.full_name}</td><td>${u.role}</td><td>${u.phone}</td></tr>`).join('');
+    $('adminRecordsTable').innerHTML=j.records.map(x=>`<tr><td>${x.recorded_at}</td><td>${x.patient_code}</td><td>${Math.round(x.bpm)}/${Math.round(x.spo2)}%</td><td><b>${x.risk_level}</b></td><td><button class="danger" style="padding:3px 8px;font-size:11px" onclick="deleteRecordAdmin(${x.id})">Delete</button></td></tr>`).join('');
+  }catch(e){}
+}
+async function deleteRecordAdmin(id){
+  const r=await fetch(apiBase()+'/api/admin/records/'+id,{method:'DELETE'});
+  if(r.ok){toast('Record deleted by Admin.');loadAdminOverview();loadRecords();}
+}
+
+// Tangible UI setup
+$('sl').innerHTML=N.map((n,i)=>`<div class="tk" id="tk${i}"><b>${IC[i]}</b>${n}</div>`).join('');
+N.forEach((n,i)=>$('tk'+i).onclick=()=>tok(n,!S.tok[n],1));
+const SC=[['Normal',1],['Mild / Caution',2],['Warning',3],['Bradycardia',4],['Electrode off',5],['Critical',6],['Irregular',7]];
+$('sc').innerHTML=SC.map(s=>`<button data-s="${s[1]}">${s[0]}</button>`).join('');
+$('sc').onclick=e=>{const n=+e.target.dataset.s;if(n)scen(n)};
+function scen(n){
+  S.irr=n===7;
+  if(S.port&&!S.sim&&n<7)send('scenario '+n);
+  const P={1:[72,98,36.7,0],2:[105,94,37.4,0],3:[132,91,38.4,0],4:[45,89,36.0,0],5:[72,98,36.7,1],6:[160,86,39.3,0],7:[88,96,36.9,0]}[n];
+  if(S.sim||!S.port)[S.v,S.o,S.b,S.lo]=P;
+  if(!S.tok.HEART&&S.tm)tok('HEART',true,1);
+  log('» scenario '+n);
+}
+
+const ring=$('ring');
+function drawRing(){
+  const c=COL[S.st==='PENDING'||S.st==='SENT'?'CRITICAL':S.lv]||'#fff';
+  const css=getComputedStyle(document.documentElement);
+  const track=css.getPropertyValue('--ring-track').trim(),stroke=css.getPropertyValue('--ring-stroke').trim(),muted=css.getPropertyValue('--ring-muted').trim();
+  let h=`<circle cx="95" cy="95" r="86" fill="${track}" stroke="${stroke}"/>`;
+  for(let i=0;i<16;i++){
+    const a=i/16*6.283-1.57,on=S.st==='MEASURING'&&S.lv==='MEASURING'?((i+(Date.now()/90|0))%16<5):1;
+    h+=`<circle cx="${95+78*Math.cos(a)}" cy="${95+78*Math.sin(a)}" r="6" fill="${on?c:'#334155'}" style="filter:drop-shadow(0 0 5px ${c})"/>`;
+  }
+  h+=`<text x="95" y="92" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">${S.pend>0?S.pend+' s':S.lv}</text><text x="95" y="110" text-anchor="middle" fill="${muted}" font-size="10">LED ring</text>`;
+  ring.innerHTML=h;
+}
+
+function tok(n,on,fromUI){
+  if(!!S.tok[n]===on)return;
+  S.tok[n]=on;
+  if(fromUI&&S.port&&!S.sim)send('T'+(N.indexOf(n)+1));
+  log((on?'token placed: ':'token removed: ')+n);
+  if(n==='ADVICE'&&on)speak();
+  if(n==='HEART'&&!on)S.st='IDLE';
+}
+function knob(d){S.kn+=d*40;S.win=(S.win+d+3)%3;$('kl').setAttribute('transform','rotate('+S.kn+' 43 43)')}
+$('knob').onwheel=e=>{e.preventDefault();knob(e.deltaY>0?1:-1)};
+let kx=0;$('knob').onpointerdown=e=>{kx=e.clientX;$('knob').setPointerCapture(e.pointerId)};
+$('knob').onpointerup=e=>{const d=e.clientX-kx;if(Math.abs(d)>12)knob(d>0?1:-1);else{S.frz=!S.frz;log(S.frz?'knob press: freeze':'knob press: resume')}};
+
+let eh=0,et=0;
+const emg=$('emg');
+emg.onpointerdown=()=>{et=Date.now();eh=setTimeout(()=>{emergency()},3000)};
+emg.onpointerup=emg.onpointerleave=()=>{if(!et)return;clearTimeout(eh);if(Date.now()-et<3000)cancel();et=0};
+
+function cancel(){
+  if(S.emergency){toast('Emergency alert is currently dispatching...');return}
+  if(S.st==='PENDING'){
+    S.st='MEASURING';S.pend=0;S.cool=Date.now()+30000;
+    log('Alert cancelled by user (patient responded)');alog('Alert cancelled — patient responded');
+    toast('Alert cancelled. Glad you are responsive.');
+  }
+  if(S.port&&!S.sim)send('cancel');
+}
+function emergency(){et=0;S.lv='CRITICAL';S.st='PENDING';S.pend=0;S.emergency=1;log('Emergency button held 3s; dispatching SOS');triggerUrgentSOS('EMERGENCY_BUTTON_3S')}
+
+async function triggerUrgentSOS(reason='CRITICAL_NO_RESPONSE'){
+  S.emergency=1;
+  const payload={
+    to:$('rp').value.trim()||'+8801850026233',
+    name:$('profName').value.trim()||(S.user&&S.user.full_name)||'Patient 1 (P1)',
+    bpm:S.v,spo2:S.o,body_temp:S.b,level:S.lv==='IDLE'?'CRITICAL':S.lv,
+    lat:S.lat,lng:S.lng,preset:$('areaPreset').value,
+    telegram_bot_token:$('tgTok').value.trim(),telegram_chat_id:$('tgChat').value.trim(),
+    callmebot_apikey:$('cmbKey').value.trim(),reason
+  };
+  try{
+    const r=await fetch(apiBase()+'/api/alerts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const j=await r.json();
+    S.emergency=0;S.st='SENT';S.pend=0;S.alertSent=1;
+    alog(`SOS (${j.status}) -> ${j.recipient}`);
+    log('SOS response: '+JSON.stringify(j));
+    const box=$('sosTestResult');
+    if(box){
+      box.style.display='block';
+      box.innerHTML=`<b>SOS Status: ${j.status}</b><br><div class="u">${j.message}</div>`+
+        (j.whatsapp_link?`<div style="margin-top:8px"><a class="btn-link" target="_blank" href="${j.whatsapp_link}">📲 Send via WhatsApp Web Now</a></div>`:'');
+    }
+    toast(j.sent?'SOS Alert sent via Telegram/WhatsApp/SMS!':'SOS logged to DB! Open WhatsApp link or set Telegram Bot Token for auto-push.');
+    const wh=$('wh').value.trim();
+    if(wh)fetch(wh,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(j)}).catch(()=>{});
+  }catch(e){
+    S.emergency=0;S.st='MEASURING';S.cool=Date.now()+20000;
+    toast('SOS dispatch error: '+e.message);
+  }
+}
+
+// Risk & ML Engine
+function risk(){
+  const h=S.v,o=S.o,t=S.b;
+  const f=[
+    ['Heart rate',h>=130||h<=40?3:(h>=111&&h<=129)||(h>=41&&h<=49)?2:(h>=100&&h<=110)||(h>=50&&h<=59)?1:0],
+    ['SpO₂',o<90?3:o<93?2:o<95?1:0],
+    ['Body temp',t>=39||t<=35?2:t>=38?1:0],
+    ['Room',S.rt>=35&&S.rh>=70?1:0],
+    ['Rhythm (ML / beat spacing)',S.rj|0]
+  ];
+  const p=f.reduce((a,x)=>a+x[1],0);
+  return{f,p,lv:S.lo?'POOR':(p>=6||o<88)?'CRITICAL':p>=4?'WARNING':p>=2?'CAUTION':'NORMAL'};
+}
+
+let lastMlPoll=0;
+async function pollLiveMl(){
+  if(Date.now()-lastMlPoll<3500||S.buf.length<250)return;
+  lastMlPoll=Date.now();
+  try{
+    const r=await fetch(apiBase()+'/api/ml/predict',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ecg:S.buf.slice(-2500),fs:250,bpm:S.v,spo2:S.o,body_temp:S.b,irregular:S.irr})
+    });
+    if(!r.ok)return;
+    const j=await r.json();
+    S.ml=j;
+    $('mlBadge').textContent=`🧠 ML: Class ${j.predicted_class} · ${j.class_name.split(' ')[0]} (${j.confidence}%)`;
+  }catch(e){}
+}
+
+async function fetchConditionAdvice(){
+  try{
+    const r=await fetch(apiBase()+'/api/ai/advise',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        level:S.lv,bpm:S.v,spo2:S.o,body_temp:S.b,room_temp:S.rt,humidity:S.rh,
+        rhythm_points:S.rj,ml_class:S.ml.predicted_class,ml_confidence:S.ml.confidence,
+        lang:S.bn?'bn':'en',lat:S.lat,lng:S.lng,preset:$('areaPreset').value
+      })
+    });
+    const j=await r.json();
+    S.adv=j.advice||j.text||'';
+    updateConditionPanels(j);
+    ai('AI: '+S.adv);
+  }catch(e){
+    S.adv=txt();
+    updateConditionPanels({level:S.lv,suggest_meditation:S.lv==='CAUTION',show_dual_critical_options:(S.lv==='WARNING'||S.lv==='CRITICAL')});
+  }
+}
+
+function updateConditionPanels(info){
+  const lv=S.lv;
+  $('medBox').style.display=(lv==='CAUTION')?'block':'none';
+  const showDual=(lv==='WARNING'||lv==='CRITICAL');
+  $('criticalDual').style.display=showDual?'grid':'none';
+  if(showDual){
+    const h=info.nearest_hospital||(S.nearest&&S.nearest.hospitals&&S.nearest.hospitals[0]);
+    if(h){
+      const d=h.on_duty_doctor;
+      $('op1Body').innerHTML=`<b>${h.name}</b> (${h.distance_km} km · ~${h.eta_minutes} min)<br>On-Duty Now (${d.shift}): <b>${d.name}</b> (${d.specialty})<br>Doctor: <b>${d.phone}</b> · ER: <b>${h.emergency_phone}</b>`;
+      $('op1Map').href=h.maps_url;
+    }else{
+      loadHospitals().then(()=>{if(S.nearest&&S.nearest.hospitals[0])updateConditionPanels(info)});
+    }
+    $('op2Body').textContent=S.adv||txt();
+  }
+}
+
+function step(){
+  hrv();pollLiveMl();
+  const r=risk();S.pts=r.p;
+  $('fx').innerHTML=r.f.map(x=>`<div class="u">${x[0]} <b>+${x[1]}</b></div><div class="bar"><i style="width:${x[1]*33}%"></i></div>`).join('');
+  if(S.tm&&!S.tok.HEART&&!S.emergency&&!S.alertSent){S.st='IDLE';S.lv='IDLE';S.pend=0;$('medBox').style.display='none';$('criticalDual').style.display='none';return}
+  if(S.st==='IDLE')S.st='MEASURING';
+  if(r.lv!==S.cand){S.cand=r.lv;S.ct=Date.now()}
+  if(Date.now()-S.ct>=(S.dm?2500:S.cand==='NORMAL'?2500:5000)||S.lv==='IDLE')S.lv=S.cand;
+  if(S.lv!==S.pl){
+    S.pl=S.lv;S.adv='';
+    if(S.lv!=='IDLE'){
+      alog('Level → '+S.lv);
+      fetchConditionAdvice();
+      saveSnapshot('auto_level_change');
+    }
+  }
+  if(S.lv==='CRITICAL'&&S.st==='MEASURING'&&Date.now()>S.cool){
+    S.st='PENDING';S.pend=S.dm?8:30;S.t0=Date.now();log('CRITICAL: no-response countdown started');speak();
+  }
+  if(S.st==='PENDING'&&!S.emergency){
+    S.pend=Math.max(0,(S.dm?8:30)-Math.floor((Date.now()-S.t0)/1000));
+    if(!S.pend)triggerUrgentSOS('CRITICAL_NO_RESPONSE');
+  }
+  if(S.lv!=='CRITICAL'&&S.st==='PENDING'&&!S.emergency){S.st='MEASURING';S.pend=0}
+  $('cancelBtn').style.display=(S.st==='PENDING')?'inline-flex':'none';
+
+  // Periodic DB snapshot every 30s while active
+  if(S.lv!=='IDLE'&&Date.now()-S.lastDbSave>30000){
+    saveSnapshot('periodic');
+  }
+}
+
+async function saveSnapshot(source='manual'){
+  S.lastDbSave=Date.now();
+  try{
+    await fetch(apiBase()+'/api/records',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        patient_code:(S.user&&S.user.patient_code)||'P1',
+        bpm:S.v,spo2:S.o,body_temp:S.b,room_temp:S.rt,humidity:S.rh,
+        hrv_rmssd:parseFloat($('hv').textContent)||0,rhythm_points:S.rj,
+        risk_points:S.pts,risk_level:S.lv,
+        ml_class:S.ml.predicted_class||'N',ml_confidence:S.ml.confidence||0,
+        ai_feedback:S.adv||txt(),source
+      })
+    });
+    if(source==='manual')toast('Patient snapshot saved to database with timestamp!');
+  }catch(e){}
+}
+
+// Guided 4-7-8 Meditation & Water Action
+function toggleMeditation(){
+  const orb=$('breathOrb'),btn=$('medBtn'),inst=$('medInstruction');
+  if(S.medTimer){
+    clearInterval(S.medTimer);S.medTimer=null;
+    orb.textContent='Ready';orb.style.transform='scale(1)';btn.textContent='▶ Start 4-7-8 Meditation';
+    return;
+  }
+  let sec=0;btn.textContent='⏹ Stop Meditation';
+  const tick=()=>{
+    const cyc=sec%19;
+    if(cyc<4){orb.textContent=`Inhale ${4-cyc}s`;orb.style.transform='scale(1.18)';inst.textContent='Breathe in slowly through your nose (4s)...'}
+    else if(cyc<11){orb.textContent=`Hold ${11-cyc}s`;orb.style.transform='scale(1.18)';inst.textContent='Hold your breath gently (7s)...'}
+    else{orb.textContent=`Exhale ${19-cyc}s`;orb.style.transform='scale(0.92)';inst.textContent='Exhale calmly through your mouth (8s)...'}
+    sec++;
+  };
+  tick();S.medTimer=setInterval(tick,1000);
+}
+function logWater(){
+  toast('Hydration logged! Resting & hydrating helps mild elevation.');
+  alog('Patient drank water & rested');
+  if(S.lv==='CAUTION'&&S.sim){S.v=Math.max(76,S.v-16);S.o=Math.min(98,S.o+2);}
+}
+
+// Offline templates
+const A={
+  en:{NORMAL:['Your readings look normal.','Keep resting and stay hydrated.'],CAUTION:['Mild abnormality detected.','Sit down, drink a glass of water, and try the 4-7-8 breathing meditation below.'],WARNING:['Readings remain abnormal.','Rest immediately and contact an on-duty doctor if readings do not improve.'],CRITICAL:['CRITICAL condition detected.','OP-1: Contact on-duty doctor / nearest hospital. OP-2: Follow AI urgent guidance. Tap Cancel only if you are OK.'],POOR:['The sensor signal is poor.','Check ECG electrodes and finger SpO2 placement.'],IDLE:['Place the HEART token on the base to start.','']},
+  bn:{NORMAL:['আপনার রিডিং স্বাভাবিক আছে।','বিশ্রাম নিন এবং পর্যাপ্ত পানি পান করুন।'],CAUTION:['রিডিং কিছুটা স্বাভাবিকের বাইরে।','বসে এক গ্লাস পানি পান করুন এবং ৪-৭-৮ শ্বাস-প্রশ্বাস মেডিটেশন করুন।'],WARNING:['রিডিং অস্বাভাবিক রয়েছে।','বিশ্রাম নিন এবং অবস্থা ঠিক না হলে ডিউটির ডাক্তারের সাথে যোগাযোগ করুন।'],CRITICAL:['জরুরি অবস্থা (CRITICAL)!','অপশন ১: নিকটস্থ হাসপাতাল/ডাক্তার। অপশন ২: এআই নির্দেশনা। ভালো থাকলে বাতিল চাপুন।'],POOR:['সেন্সর সিগন্যাল দুর্বল।','ইলেকট্রোড ও SpO2 সেন্সর ঠিক আছে কিনা দেখুন।'],IDLE:['শুরু করতে HEART টোকেন বসান।','']}
+};
+const txt=()=>{const l=S.bn?'bn':'en',a=A[l][S.lv]||A[l].IDLE;return a[0]+' '+a[1]};
+function speak(){say(S.adv||txt())}
+function say(t){if(!S.voice||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=S.bn?'bn-BD':'en-US';speechSynthesis.speak(u)}
+
+// ECG waveform
+function ecg(p){const g=(x,m,s,a)=>a*Math.exp(-Math.pow((x-m)/s,2));return g(p,.18,.04,.12)+g(p,.37,.012,-.14)+g(p,.4,.012,1)+g(p,.43,.014,-.22)+g(p,.68,.06,.28)}
+let last=performance.now();
+function frame(now){
+  const dt=now-last;last=now;
+  if(S.sim&&!S.frz&&(!S.tm||S.tok.HEART)){
+    const n=Math.min(60,Math.round(dt*FS/1e3));
+    for(let i=0;i<n;i++){
+      let q=S.ph+S.v*(S.fk||1)/60/FS;
+      if(q>=1)S.fk=S.irr?.6+Math.random()*.9:1;
+      S.ph=q%1;
+      S.buf.push(S.lo?0:ecg(S.ph)+(Math.random()-.5)*.04);
+    }
+  }
+  if(S.buf.length>FS*31)S.buf.splice(0,S.buf.length-FS*30);
+  draw();drawRing();requestAnimationFrame(frame);
+}
+function draw(){
+  const c=$('cv'),w=c.width=c.clientWidth*2,h=c.height=c.clientHeight*2,x=c.getContext('2d');
+  const n=WIN[S.win]*FS;$('win').textContent='· '+WIN[S.win]+' s window';
+  x.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--ecg-grid').trim();
+  for(let i=0;i<=10;i++){x.beginPath();x.moveTo(i*w/10,0);x.lineTo(i*w/10,h);x.stroke()}
+  const d=S.buf.slice(-n);if(d.length<2)return;
+  const pk=peaks(d),m=pk.length>2?(pk[pk.length-1]-pk[0])/(pk.length-1):0;
+  pk.forEach((p,i)=>{if(!i||!m)return;const rel=Math.abs(p-pk[i-1]-m)/m;if(rel>.12){x.fillStyle='rgba(251,146,60,'+Math.min(.55,rel)+')';x.fillRect(pk[i-1]/n*w,0,(p-pk[i-1])/n*w,h)}});
+  x.strokeStyle=S.lo?'#a855f7':'#35e08a';x.lineWidth=3;x.shadowColor=x.strokeStyle;x.shadowBlur=10;x.beginPath();
+  const st=Math.max(1,Math.floor(d.length/w*2));
+  d.forEach((v,i)=>{if(i%st)return;const X=i/n*w,Y=h*.6-v*h*.45;i?x.lineTo(X,Y):x.moveTo(X,Y)});
+  x.stroke();
+}
+
+function render(){
+  const c=COL[S.st==='PENDING'||S.st==='SENT'?'CRITICAL':S.lv]||'#fff';
+  const L=$('lv');L.textContent=S.st==='SENT'?'ALERT SENT':S.st==='PENDING'?'CRITICAL (NO RESPONSE)':S.lv;
+  L.style.background=c+'33';L.style.border='1px solid '+c;L.style.color=c;
+  $('pt').textContent=S.pts;$('cd').textContent=S.pend?'SOS in '+S.pend+' s · Tap I am OK to cancel':'';
+  $('h').textContent=Math.round(S.v);$('o').textContent=Math.round(S.o);$('pu').textContent=Math.round(S.v);
+  $('b').textContent=(+S.b).toFixed(1);$('rt').textContent=(+S.rt).toFixed(1);$('rh').textContent=Math.round(S.rh);
+  $('le').textContent=S.lo?'⚠ Electrodes off':'Electrodes OK';
+  N.forEach((n,i)=>$('tk'+i).classList.toggle('p',!!S.tok[n]));
+  document.querySelectorAll('.card').forEach(e=>e.classList.toggle('off',S.tm&&!S.tok[e.dataset.n]));
+  $('ad').innerHTML=S.adv?'<b>AI:</b> '+S.adv:(()=>{const a=(A[S.bn?'bn':'en'][S.lv]||A.en.IDLE);return `<b>${a[0]}</b><br>${a[1]}`})();
+  $('fz').textContent=S.frz?'Frozen':'Live';$('dv').textContent='Device state: '+S.dev;
+  if(S.sim){S.v+=(Math.random()-.5)*.25;S.o+=(Math.random()-.5)*.04;S.rt+=(Math.random()-.5)*.02}
+}
+setInterval(()=>{step();render()},250);
+requestAnimationFrame(frame);
+
+// Controls
+$('bs').onclick=()=>{S.sim=!S.sim;$('bs').classList.toggle('on',S.sim);cs()};
+$('bv').onclick=()=>{S.voice=!S.voice;$('bv').classList.toggle('on',S.voice)};
+$('bl').onclick=()=>{S.bn=!S.bn;$('bl').textContent=S.bn?'বাংলা':'EN';if(S.lv!=='IDLE')fetchConditionAdvice()};
+$('bt').onclick=()=>{S.tm=!S.tm;$('bt').classList.toggle('on',S.tm)};
+$('sp').onclick=speak;
+$('bd').onclick=()=>{S.dm=!S.dm;$('bd').classList.toggle('on',S.dm)};
+$('cb').onclick=()=>{const v=$('ci').value.trim();if(v){send(v);$('ci').value=''}};
+$('ci').onkeydown=e=>{if(e.key==='Enter')$('cb').click()};
+function cs(){$('cs').textContent=S.port?(S.sim?'● Hardware connected (sim on)':'● Hardware live'):(S.sim?'● Simulation':'● Not connected')}
+
+// Web Serial
+async function send(t){log('> '+t);if(!S.w){log('(no hardware connected)');return}await S.w.write(t+'\n')}
+$('bc').onclick=async()=>{
+  if(!('serial'in navigator))return toast('Use Chrome or Edge on a laptop for Web Serial.');
+  try{
+    const p=await navigator.serial.requestPort();await p.open({baudRate:115200});
+    const e=new TextEncoderStream();e.readable.pipeTo(p.writable);S.w=e.writable.getWriter();
+    S.port=p;S.sim=0;$('bs').classList.remove('on');cs();log('connected @115200');
+    const d=new TextDecoderStream();p.readable.pipeTo(d.writable);const r=d.readable.getReader();
+    let b='';for(;;){const{value,done}=await r.read();if(done)break;b+=value;let i;while((i=b.indexOf('\n'))>=0){line(b.slice(0,i).trim());b=b.slice(i+1)}}
+  }catch(e){log('serial: '+e.message)}
+  S.port=0;S.w=0;cs();
+};
+function line(s){if(!s)return;if(s.startsWith('EVENT:')){try{ev(JSON.parse(s.slice(6)))}catch(e){}return log(s)}if(s[0]!=='{')return log(s);try{pk(JSON.parse(s.replace(/\bnan\b/gi,'null')))}catch(e){log(s)}}
+function pk(j){const g=(...k)=>{for(const x of k)if(j[x]!=null)return j[x]};let v;if((v=g('bpm'))!=null)S.v=v;if((v=g('spo2'))!=null)S.o=v;if((v=g('body_temp','temp_body_c'))!=null)S.b=v;if((v=g('room_temp','temp_room_c'))!=null)S.rt=v;if((v=g('humidity','hum'))!=null)S.rh=v;if((v=g('leadoff','lead_off','leadOff'))!=null)S.lo=v?1:0;v=g('ecg');if(v!=null&&!S.frz)(Array.isArray(v)?v:[v]).forEach(x=>S.buf.push(+x));if((v=g('state','level'))!=null)S.dev=v;if((v=g('token'))&&typeof v==='string'&&v!=='NONE')tok(N.includes(v)?v:N[+v.slice(1)-1],true);if((v=g('knob'))!=null&&v!==S.lastk){S.lastk=v;if(Number.isInteger(v))S.win=((v%3)+3)%3}}
+function ev(e){const d=String(e.detail||''),n=N.includes(d)?d:/^T[1-5]$/i.test(d)?N[+d.slice(1)-1]:'';if(e.type==='token'&&n)tok(n,!S.tok[n]);if(e.type==='token_on'||e.type==='token_off'){if(n)tok(n,e.type==='token_on')}if(e.type==='cancel')cancel();if(e.type==='alert'||e.type==='critical_pending')toast('Device: '+e.type+' '+d)}
+
+// HRV & Trend
+const H=[];
+const peaks=d=>{const p=[];let l=-99;for(let i=1;i<d.length-1;i++)if(d[i]>.5&&d[i]>=d[i-1]&&d[i]>d[i+1]&&i-l>FS*.25){p.push(i);l=i}return p};
+function hrv(){
+  if(Date.now()-S.hl>=1000){S.hl=Date.now();H.push([Date.now(),S.v,S.o,S.b,S.lv]);if(H.length>600)H.shift();trend()}
+  const p=peaks(S.buf.slice(-FS*30)),rr=p.slice(1).map((x,i)=>(x-p[i])/FS*1e3);
+  if(rr.length<4){$('hv').textContent='–';S.rj=0;return}
+  const m=rr.reduce((a,b)=>a+b)/rr.length,sd=Math.sqrt(rr.reduce((a,b)=>a+(b-m)*(b-m),0)/rr.length),df=rr.slice(1).map((x,i)=>x-rr[i]);
+  $('hv').textContent=Math.round(Math.sqrt(df.reduce((a,b)=>a+b*b,0)/df.length));
+  const cv=sd/m;S.rj=cv>.2?2:cv>.12?1:0;
+}
+function trend(){
+  const c=$('tr'),w=c.width=c.clientWidth*2,h=c.height=c.clientHeight*2,x=c.getContext('2d');
+  [[1,40,180,'#38bdf8'],[2,80,100,'#35e08a']].forEach(([k,lo,hi,col])=>{x.strokeStyle=col;x.lineWidth=3;x.beginPath();H.slice(-120).forEach((r,i)=>{const X=i/119*w,Y=h-(r[k]-lo)/(hi-lo)*h;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke()});
+}
+
+// Chat
+function ai(t,u){const e=$('ch');e.innerHTML+=`<div style="margin:4px 0;${u?'text-align:right;color:var(--accent)':''}">${t}</div>`;e.scrollTop=e.scrollHeight;if(!u)say(t.replace(/^AI: /,''))}
+async function ask(){
+  const q=$('cq').value.trim();if(!q)return;$('cq').value='';ai('You: '+q,1);
+  try{
+    const r=await fetch(apiBase()+'/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,level:S.lv,bpm:S.v,spo2:S.o,body_temp:S.b,room_temp:S.rt,humidity:S.rh,ml_class:S.ml.predicted_class,ml_confidence:S.ml.confidence,lang:S.bn?'bn':'en',lat:S.lat,lng:S.lng,preset:$('areaPreset').value})});
+    const j=await r.json();ai('AI: '+j.answer);
+  }catch(e){ai('AI: '+txt())}
+}
+$('ca').onclick=ask;$('cq').onkeydown=e=>{if(e.key==='Enter')ask()};
+$('cm').onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return toast('Voice input needs Chrome or Edge');const r=new R();r.lang=S.bn?'bn-BD':'en-US';r.onresult=e=>{$('cq').value=e.results[0][0].transcript;ask()};r.start()};
+$('ex').onclick=()=>{const t='time,bpm,spo2,body_temp,level\n'+H.map(r=>new Date(r[0]).toISOString()+','+r.slice(1).join(',')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='tangicare_session.csv';a.click()};
+
+// ML & Personal Test Lab
+async function loadMlInfo(){
+  try{
+    const r=await fetch(apiBase()+'/api/ml/info');const j=await r.json();const m=j.metadata;
+    $('mlInfoBox').innerHTML=`<b>${m.model_name}</b><br><span class="u">Source: ${m.dataset_source}</span><br><br>`+
+      `<div class="r"><span class="pill">Records: <b>${m.total_records}</b> (10s @ ${m.sampling_rate_hz} Hz)</span>`+
+      `<span class="pill">5-Fold CV: <b>${(m.cv_5fold_accuracy_mean*100).toFixed(1)}%</b></span>`+
+      `<span class="pill">Test Acc (5-class): <b>${(m.test_accuracy_5class*100).toFixed(1)}%</b></span>`+
+      `<span class="pill">Normal vs Arrhythmia: <b>${(m.test_binary_normal_vs_arrhythmia_acc*100).toFixed(1)}%</b></span></div>`+
+      `<div class="u" style="margin-top:8px">Top features: ${m.top_features.slice(0,5).map(x=>x.feature+' ('+x.importance+')').join(', ')}</div>`;
+  }catch(e){$('mlInfoBox').textContent='Could not load ML metadata.'}
+}
+$('pFile').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();rd.onload=()=>{$('pSamples').value=String(rd.result).slice(0,120000);toast('Loaded personal ECG file: '+f.name)};rd.readAsText(f);
+};
+function fillPersonalPreset(kind){
+  if(kind==='normal'){$('pBpm').value=72;$('pSpo2').value=98;$('pTemp').value=36.7;$('pIrreg').checked=false;}
+  if(kind==='mild'){$('pBpm').value=105;$('pSpo2').value=94;$('pTemp').value=37.5;$('pIrreg').checked=false;}
+  if(kind==='critical'){$('pBpm').value=144;$('pSpo2').value=88;$('pTemp').value=39.1;$('pIrreg').checked=true;}
+  $('pSamples').value='';
+}
+async function testPersonalData(){
+  const r=await fetch(apiBase()+'/api/ml/test-personal',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      mode:'custom',bpm:+$('pBpm').value,spo2:+$('pSpo2').value,body_temp:+$('pTemp').value,
+      irregular:$('pIrreg').checked,fs:+$('pFs').value||250,samples:$('pSamples').value.trim()||null,
+      lang:S.bn?'bn':'en',lat:S.lat,lng:S.lng,preset:$('areaPreset').value,save_to_db:true
+    })
+  });
+  const j=await r.json();const p=j.prediction,fb=j.feedback;
+  const box=$('personalResult');box.style.display='block';
+  box.innerHTML=`<h3>ML Result: Class ${p.predicted_class} — ${p.class_name} (${p.confidence}% conf.)</h3>`+
+    `<div class="r" style="margin:6px 0"><span class="pill">Overall Risk: <b>${p.overall_risk_level}</b> (${p.overall_risk_points} pts)</span>`+
+    `<span class="pill">Est. BPM: <b>${p.signal_features.estimated_bpm}</b></span>`+
+    `<span class="pill">RMSSD: <b>${p.signal_features.rmssd_ms} ms</b></span></div>`+
+    `<div class="u" style="margin:6px 0">Class probabilities: ${Object.entries(p.probabilities).map(([k,v])=>`${k}: ${v}%`).join(' · ')}</div>`+
+    `<div class="box" style="margin-top:8px"><b>AI Feedback:</b> ${fb.text}</div>`+
+    (fb.nearest_hospital?`<div class="u" style="margin-top:6px">Nearest Hospital: <b>${fb.nearest_hospital.name}</b> · On-Duty: <b>${fb.nearest_hospital.on_duty_doctor.name}</b></div>`:'');
+  toast('Personal data tested & saved to DB!');
+}
+async function runVerificationSuite(){
+  const r=await fetch(apiBase()+'/api/ml/test-personal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'suite'})});
+  const j=await r.json();
+  $('suiteResults').innerHTML=j.suite.map(x=>`<div class="box"><b>${x.case}</b><br><span class="u">ML Class: <b>${x.predicted_class}</b> (${x.class_name}) · Conf: <b>${x.confidence}%</b> · Risk: <b>${x.overall_risk_level}</b></span></div>`).join('');
+}
+
+// Reports & PDF
+async function quickReportAndOpen(){switchView('report');await generateReport();}
+async function generateReport(){
+  const r=await fetch(apiBase()+'/api/reports',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      patient_code:(S.user&&S.user.patient_code)||'P1',
+      patient_name:$('profName').value.trim()||(S.user&&S.user.full_name)||'Patient 1 (P1)',
+      patient_phone:$('profPhone').value.trim()||(S.user&&S.user.phone)||'+8801711000001',
+      relative_name:$('rn').value.trim()||'Emergency Guardian',
+      relative_phone:$('rp').value.trim()||'+8801850026233',
+      bpm:S.v,spo2:S.o,body_temp:S.b,room_temp:S.rt,humidity:S.rh,
+      hrv_rmssd:parseFloat($('hv').textContent)||0,risk_points:S.pts,
+      risk_level:S.lv==='IDLE'?'NORMAL':S.lv,ecg:S.buf.slice(-2500),fs:250,irregular:S.irr,
+      ai_feedback:S.adv||txt(),lang:S.bn?'bn':'en',lat:S.lat,lng:S.lng,
+      preset:$('areaPreset').value,base_url:apiBase()
+    })
+  });
+  const j=await r.json();const rep=j.report;S.lastReport=rep;
+  $('btnDownloadPdf').disabled=false;$('btnOpenDashLink').disabled=false;
+  $('btnOpenDashLink').onclick=()=>{window.open(rep.dashboard_url,'_self');switchView('dashboard')};
+  $('reportPreview').innerHTML=`
+    <div class="r" style="justify-content:space-between">
+      <h3>Report ${rep.report_uid}</h3>
+      <span class="pill">⏱ ${rep.created_at}</span>
+    </div>
+    <div class="three" style="margin:10px 0">
+      <div class="box"><b>Patient</b><br>${rep.patient_name} (${rep.patient_code})<br>📞 <b>${rep.patient_phone}</b></div>
+      <div class="box"><b>Vitals &amp; ML</b><br>HR ${Math.round(rep.bpm)} bpm · SpO₂ ${Math.round(rep.spo2)}% · ${rep.body_temp.toFixed(1)} °C<br>ML: <b>Class ${rep.ml_class}</b> (${rep.ml_confidence}%) · <b>${rep.risk_level}</b></div>
+      <div class="box"><b>On-Duty Doctor &amp; Hospital</b><br>${rep.hospital_summary}<br>${rep.doctor_summary}</div>
+    </div>
+    <div class="box"><b>AI Feedback:</b> ${rep.ai_feedback}</div>
+    <div class="r" style="margin-top:10px">
+      <a class="btn-link primary" style="background:linear-gradient(135deg,#0d9488,#0284c7);color:#fff" href="${apiBase()}/api/reports/${rep.report_uid}/pdf" target="_blank">⬇ Download Exported PDF</a>
+      <button class="primary" onclick="switchView('dashboard')">🔗 View Data in Dashboard</button>
+      <span class="u">PDF contains patient number &amp; clickable dashboard link: <code>${rep.dashboard_url}</code></span>
+    </div>`;
+  loadReports();toast('Report generated! Ready to export PDF.');
+}
+function downloadCurrentPdf(){if(S.lastReport)window.open(apiBase()+'/api/reports/'+S.lastReport.report_uid+'/pdf','_blank')}
+async function loadReports(){
+  const pcode=(S.user&&S.user.patient_code)||'P1';
+  try{
+    const r=await fetch(apiBase()+'/api/reports?patient_code='+encodeURIComponent(pcode));const j=await r.json();
+    $('reportsTable').innerHTML=j.reports.map(x=>`<tr><td><b>${x.report_uid}</b></td><td>${x.created_at}</td><td>${x.patient_name}<br><span class="u">${x.patient_phone}</span></td><td>${Math.round(x.bpm)} bpm · ${Math.round(x.spo2)}% · ${x.body_temp.toFixed(1)}°C</td><td>${x.ml_class} (${x.ml_confidence}%)</td><td><b>${x.risk_level}</b></td><td><a class="btn-link" href="${apiBase()}/api/reports/${x.report_uid}/pdf" target="_blank">PDF</a> <a class="btn-link" href="${x.dashboard_url}">Dashboard</a></td></tr>`).join('')||'<tr><td colspan="7" class="u">No reports generated yet.</td></tr>';
+  }catch(e){}
+}
+
+// Nearest Hospitals & On-Duty Doctors
+function detectLocation(){
+  if(!navigator.geolocation)return toast('Geolocation not supported; select area from dropdown.');
+  navigator.geolocation.getCurrentPosition(pos=>{
+    S.lat=pos.coords.latitude;S.lng=pos.coords.longitude;
+    toast(`GPS locked (${S.lat.toFixed(4)}, ${S.lng.toFixed(4)}). Sorting nearest hospitals...`);
+    loadHospitals();
+  },err=>toast('GPS permission denied ('+err.message+'). Using selected Dhaka area preset.'));
+}
+async function loadHospitals(){
+  const qs=new URLSearchParams({preset:$('areaPreset').value,limit:'6'});
+  if(S.lat!=null&&S.lng!=null){qs.set('lat',S.lat);qs.set('lng',S.lng);}
+  try{
+    const r=await fetch(apiBase()+'/api/hospitals/nearest?'+qs.toString());const j=await r.json();
+    S.nearest=j;
+    $('shiftBanner').textContent=`Checked at ${j.checked_at} · Active Shift: ${j.shift_label} · Origin: ${j.location_label}`;
+    $('hospitalCards').innerHTML=j.hospitals.map(h=>{
+      const d=h.on_duty_doctor;
+      return `<div class="g">
+        <div class="r" style="justify-content:space-between">
+          <h3>🏥 ${h.name}</h3>
+          <span class="pill" style="border-color:var(--ok);color:var(--ok)">${h.distance_km} km · ~${h.eta_minutes} min</span>
+        </div>
+        <div class="u" style="margin-bottom:8px">${h.address}</div>
+        <div class="box" style="margin-bottom:10px">
+          <div class="r" style="justify-content:space-between"><b>👨‍⚕️ ${d.name}</b><span class="pill" style="border-color:var(--accent)">${d.status} (${d.shift})</span></div>
+          <div class="u">${d.specialty} · Phone: <b>${d.phone}</b></div>
+        </div>
+        <div class="r">
+          <a class="btn-link" href="tel:${d.phone}">📞 Call Doctor</a>
+          <a class="btn-link" href="tel:${h.emergency_phone}">🚑 Call ER (${h.hotline})</a>
+          <a class="btn-link" target="_blank" href="${h.maps_url}">🗺️ Maps Directions</a>
+          <button class="danger" onclick="requestHospitalize('${h.name.replace(/'/g,"\\'")}', '${d.name.replace(/'/g,"\\'")}')">🏥 Hospitalize Alert</button>
+        </div>
+      </div>`;
+    }).join('');
+  }catch(e){}
+}
+async function requestHospitalize(hospName,docName){
+  await triggerUrgentSOS('HOSPITALIZE_'+hospName);
+  toast(`Hospitalize alert triggered for ${hospName} (${docName}) & relative notified!`);
+}
+
+// Patient DB Records & Alerts
+async function loadRecords(){
+  const pcode=(S.user&&S.user.patient_code)||'P1';
+  try{
+    const r=await fetch(apiBase()+'/api/records?patient_code='+encodeURIComponent(pcode));const j=await r.json();
+    $('recordsTable').innerHTML=j.records.map(x=>`<tr><td>${x.recorded_at}</td><td>${x.patient_code}</td><td>${Math.round(x.bpm)} bpm · ${Math.round(x.spo2)}% · ${x.body_temp.toFixed(1)}°C</td><td>${x.ml_class} (${x.ml_confidence}%)</td><td><b>${x.risk_level}</b></td><td>${x.source}</td></tr>`).join('');
+  }catch(e){}
+}
+async function loadAlerts(){
+  const pcode=(S.user&&S.user.patient_code)||'P1';
+  try{
+    const r=await fetch(apiBase()+'/api/alerts?patient_code='+encodeURIComponent(pcode));const j=await r.json();
+    $('alertsTable').innerHTML=j.alerts.map(x=>`<tr><td>${x.triggered_at}</td><td>${x.channel}</td><td>${x.recipient}</td><td><b>${x.status}</b></td></tr>`).join('')||'<tr><td colspan="4" class="u">No SOS alerts triggered yet.</td></tr>';
+  }catch(e){}
+}
+
+// Init
+loadMe();loadHospitals();
+const params=new URLSearchParams(location.search);
+if(params.get('report'))toast('Loaded Dashboard via PDF Report Link: '+params.get('report'));
+if(params.get('view'))switchView(params.get('view'));
+ai('AI: Hello! I am the TangiCare assistant. Sign in or place the HEART token (or run a scenario) to begin.');
+</script>
+</body>
+</html>

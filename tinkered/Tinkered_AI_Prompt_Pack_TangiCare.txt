@@ -1,0 +1,182 @@
+TANGICARE-IOT: PROMPT PACK FOR TINKERED.AI
+==========================================================================
+How to use
+1. Paste PROMPT 0 (master prompt) into a new Tinkered project. It describes the whole project.
+2. If the tool gives a weak or incomplete result, use the staged prompts 1 to 5 one by one.
+   Paste the PROJECT CONTEXT block first in each new chat, then the stage prompt.
+3. Use PROMPT 6 for fixing errors and PROMPT 7 for the final export.
+4. Always read the "Substitutions" table the tool returns. It tells you which parts were simulated
+   with a proxy because the exact part model was not in the library.
+
+What Tinkered can and cannot cover
+- Can: circuit, pin map, ESP32 firmware, simulation of sensors, buttons, LEDs, buzzer, motor, serial output.
+- Usually cannot: real WiFi/WebSocket to a laptop, the ML model, the Python dashboard, the AI feedback,
+  text-to-speech, SMS/call. For these the simulation prints one JSON line per packet on Serial,
+  so the laptop software can be attached later without changing the firmware.
+
+
+==========================================================================
+PROJECT CONTEXT (paste this first in every new chat)
+==========================================================================
+Project: TangiCare-IoT, a tangible-interface patient health monitor (educational prototype, NOT a medical device).
+Board: ESP32 DevKit V1 (30-pin, WROOM-32), 3.3 V logic.
+Sensors: AD8232 ECG, ADS1115 16-bit ADC, MAX30102 SpO2/pulse, 10K NTC body temperature, BME280 room temperature/humidity.
+Tangible interface: RC522 RFID tokens, rotary encoder, emergency push button, WS2812 LED ring, active buzzer, vibration motor.
+
+FIXED PIN MAP (do not change; if there is a conflict, report it instead of changing it)
+  I2C bus ........ SDA = GPIO21, SCL = GPIO22  (ADS1115 0x48 with ADDR to GND; MAX30102 0x57; BME280 0x76 with SDO to GND)
+  AD8232 ......... 3.3V -> 3V3, GND -> GND, OUTPUT -> ADS1115 A0, LO+ -> GPIO32, LO- -> GPIO33, electrodes RA, LA, RL
+  NTC divider .... 3V3 -> 10 kOhm resistor -> node -> NTC 10 kOhm -> GND; node -> GPIO34 (ADC1)
+  RC522 (3.3 V) .. SS/SDA -> GPIO5, SCK -> GPIO18, MOSI -> GPIO23, MISO -> GPIO19, RST -> GPIO27
+  Rotary encoder . CLK -> GPIO25, DT -> GPIO26, SW -> GPIO14, + -> 3V3, GND
+  Emergency button GPIO13 to GND (INPUT_PULLUP, active LOW)
+  LED ring ....... DIN -> GPIO4 through 330 Ohm, 5V -> VIN, GND; 1000 uF across 5V and GND
+  Buzzer module .. I/O -> GPIO16, VCC -> VIN, GND
+  Vibration motor  GPIO17 -> 1 kOhm -> NPN base; motor between VIN and collector; flyback diode across the motor; emitter -> GND
+  All grounds are common. Sensor power comes from 3V3; LED ring, buzzer and vibration driver from VIN (5 V).
+
+COMPONENT AVAILABILITY RULE
+Use the real part model wherever it exists in the library. If a part is missing, do NOT silently replace it.
+Use the proxy below, keep the same pins and the same firmware function names, and list every proxy in a
+"Substitutions" table (part, proxy used, reason, what to change on real hardware).
+  AD8232 -> voltage source or signal generator into ADS1115 A0 with an ECG-like waveform (about 72 bpm),
+            plus two inputs for LO+ and LO- (HIGH = electrode off). If that is not possible, generate a synthetic
+            ECG in firmware behind #define SIM_ECG 1, returned by the same readEcgSample() function.
+  MAX30102 -> #define SIM_PPG 1 synthetic red/IR signal; SpO2 and pulse adjustable by serial command.
+  BME280   -> any available temperature/humidity sensor, or serial-adjustable values.
+  RC522    -> serial commands T1..T5 place or remove tokens: T1 HEART, T2 LUNGS, T3 THERMO, T4 ROOM, T5 ADVICE.
+  WiFi / WebSocket -> print every data packet as one JSON line on Serial (laptop link emulation).
+
+
+==========================================================================
+PROMPT 0: MASTER PROMPT (whole project in one go)
+==========================================================================
+ROLE
+You are a senior embedded-systems engineer and circuit designer. Design, wire, program and simulate the project below
+from start to finish in this workspace, and keep the schematic, parts list, firmware and simulation consistent.
+
+PROJECT
+TangiCare-IoT is a tangible-interface patient health monitor. An ESP32 reads ECG, SpO2/pulse, body temperature and room
+climate, and the user controls it with physical objects (RFID tokens, rotary knob, emergency button) and receives
+feedback through an LED ring, buzzer and vibration motor. The ESP32 streams data to a laptop. It is an educational
+prototype and not a medical device, so the firmware must not make any diagnosis.
+
+BOARD, COMPONENTS AND PIN MAP
+Use exactly the board, components, pin map and the component availability rule from the PROJECT CONTEXT block
+(ESP32 DevKit V1 and the fixed pin map above). If you find a pin or voltage conflict, report it with a proposed fix
+and wait; do not silently change the map.
+
+FIRMWARE REQUIREMENTS (Arduino framework, ESP32, FreeRTOS tasks, clean multi-function structure)
+1. ECG task: read ADS1115 channel A0 at 250 samples/s (continuous mode). Check LO+/LO- on every sample.
+   If either is HIGH, set leadoff = true and report POOR_SIGNAL instead of a heart rate.
+2. Heart rate: light on-device R-peak detection (band-limit, derivative, squaring, moving-window integration,
+   adaptive threshold, 200 ms refractory period). BPM = median of the last 8 valid RR intervals; reject RR outside 0.3 to 2.0 s.
+3. SpO2 and pulse from MAX30102 once per second using a 4-second window; mark finger = false if the IR level is too low.
+4. Body temperature from the NTC: 64-sample average, beta equation (B = 3950, R0 = 10 kOhm at 25 C), 10 s moving average.
+5. Room temperature and humidity from BME280 every 2 s.
+6. Tangible interface task: token events (RFID or serial T1..T5), encoder turn and press, button short press (< 1 s)
+   and long press (3 s) with debounce.
+7. Risk engine with points (values are configurable constants at the top of the file):
+   Heart rate: 100-110 or 50-59 = 1; 111-129 or 41-49 = 2; >=130 or <=40 = 3.
+   SpO2: 93-94 = 1; 90-92 = 2; <90 = 3.   Body temperature: 38.0-38.9 = 1; >=39.0 or <=35.0 = 2.
+   Room >=35 C with humidity >=70 % = 1.
+   Levels: 0-1 NORMAL, 2-3 CAUTION, 4-5 WARNING, >=6 or SpO2 < 88 or emergency long press = CRITICAL.
+   A level change is accepted only after the condition persists for PERSIST_S seconds (default 20; use 3 in demo mode).
+8. State machine: IDLE -> MEASURING (Heart token placed) -> CAUTION / WARNING -> CRITICAL_PENDING -> ALERT_SENT; POOR_SIGNAL on lead-off or no finger.
+   CRITICAL_PENDING starts a countdown (COUNTDOWN_S = 30; use 8 in demo mode). A short button press cancels it and returns to MEASURING.
+   When the countdown ends without cancel, print an ALERT_SENT event (stands for the SMS and call to the relative).
+9. Feedback outputs:
+   IDLE white slow pulse | MEASURING blue rotating | NORMAL green | CAUTION yellow + slow beep + gentle vibration |
+   WARNING orange blinking + fast beep + strong vibration | CRITICAL red blinking + continuous buzzer + continuous vibration |
+   POOR_SIGNAL purple + double beep.
+10. Knob: turn changes the ECG window (5 / 10 / 30 s) value in the packet; press toggles freeze.
+11. Serial output: one JSON line every 200 ms:
+   {"t":<ms>,"ecg":[<25 samples>],"fs":250,"leadoff":false,"bpm":72,"spo2":97,"pulse":73,"body_temp":36.8,
+    "room_temp":28.4,"humidity":62,"level":"NORMAL","state":"MEASURING","token":"HEART","knob":0,"button":0}
+   plus one separate line for every event (token_on/off, knob, button, state change, ALERT_SENT).
+12. Serial test commands: scenario 1..6, hr <n>, spo2 <n>, temp <x>, room <x> <rh>, leadoff 0|1, T1..T5, demo 0|1.
+
+SIMULATION REQUIREMENTS
+Provide a scenario table and run it:
+ S1 Normal: HR 72, SpO2 97, temp 36.7 -> NORMAL, green.
+ S2 Tachycardia: HR 118, SpO2 96 -> CAUTION or WARNING, orange/yellow.
+ S3 Critical: HR 142, SpO2 89, temp 38.2 -> CRITICAL, red, countdown, ALERT_SENT if not cancelled.
+ S4 Cancel: repeat S3 and press the button during the countdown -> back to MEASURING.
+ S5 Electrode off: leadoff = 1 -> POOR_SIGNAL, purple, no escalation.
+ S6 Tokens and knob: place each token, turn and press the knob, confirm the events and packets.
+For each scenario give the expected serial lines and LED/buzzer/vibration behaviour, then confirm whether the simulation matches.
+
+DELIVERABLES (in this order)
+1. Device architecture (blocks, interfaces, power).
+2. Parts list with exact model or proxy and a Substitutions table.
+3. Schematic and wiring table that matches the fixed pin map.
+4. Complete firmware, commented, with the configurable constants at the top.
+5. Simulation steps and results for S1 to S6.
+6. List of assumptions, limits and what differs on real hardware (ADC noise, ECG electrodes, calibration of SpO2 and NTC).
+
+RULES
+- Do not change the pin map or voltages without asking. Never connect the RC522 to 5 V.
+- Do not invent sensor behaviour that the simulator does not model; label every proxy clearly.
+- Keep the firmware free of medical claims. Print the line "Educational prototype - not a medical device" at start-up.
+- If something is unclear, state your assumption and continue; ask at the end.
+
+
+==========================================================================
+STAGED PROMPTS (use if the master prompt is too big)
+==========================================================================
+
+PROMPT 1: CORE SENSOR CIRCUIT
+Using the PROJECT CONTEXT above, build only the sensor part: ESP32 DevKit V1 with ADS1115, AD8232, MAX30102, BME280 and the NTC divider.
+Follow the fixed pin map and the component availability rule. Show a schematic, a wiring table and the parts list with a
+Substitutions table. Run an I2C scan in the simulation and confirm the addresses 0x48, 0x57 and 0x76 appear.
+
+PROMPT 2: SENSING FIRMWARE
+Add firmware to the circuit from Prompt 1: 250 SPS ECG through the ADS1115 with lead-off detection, light R-peak detection and BPM,
+SpO2/pulse from the MAX30102 (4-second window), NTC temperature with the beta equation, and BME280 readings.
+Print one JSON line every 200 ms in the format given in the master prompt. Provide serial commands hr, spo2, temp, room and leadoff
+to override the simulated inputs. Show serial output for normal and abnormal values.
+
+PROMPT 3: TANGIBLE INTERFACE
+Extend the project with the tangible interface using the fixed pin map: RC522 (or serial T1..T5), rotary encoder, emergency button,
+WS2812 16-LED ring, buzzer module and vibration motor with NPN driver. Implement token events, knob turn/press, short and long button press
+with debounce, and the LED/buzzer/vibration patterns for each level. Update the schematic and the Substitutions table.
+
+PROMPT 4: RISK ENGINE AND ALERT STATE MACHINE
+Add the points-based risk engine and the state machine exactly as in items 7 to 9 of the master prompt, with all thresholds as constants.
+Include persistence time, the cancel button and the countdown, and a demo mode that shortens them. Print an event line for every state change.
+
+PROMPT 5: TEST PLAN AND SIMULATION
+Run scenarios S1 to S6 from the master prompt. For each one give the commands used, the expected and the actual serial output,
+and the LED/buzzer/vibration behaviour. List every failure and fix it. End with a pass/fail table.
+
+
+==========================================================================
+PROMPT 6: FIX / DEBUG TEMPLATE
+==========================================================================
+The simulation shows this problem: [describe what you see, paste the serial output or error].
+Expected behaviour: [describe].
+Find the root cause first, then change only what is needed. Keep the fixed pin map and the other behaviour unchanged.
+After the fix, re-run scenarios S1 to S6 and report which ones pass.
+
+
+==========================================================================
+PROMPT 7: FINAL EXPORT
+==========================================================================
+Prepare the final project package: (1) architecture summary, (2) bill of materials with part names, values and quantities,
+(3) final schematic and wiring table, (4) final firmware as separate, well-commented files, (5) Substitutions table,
+(6) test results for S1 to S6, (7) a short README with build, upload and test steps for real hardware,
+(8) a list of changes needed when moving from the simulation to the real ESP32 (ADC noise, electrodes, calibration, 5 V supplies, WiFi).
+
+
+==========================================================================
+CHECK AFTER THE FIRST RESULT
+==========================================================================
+[ ] Pin map identical to the fixed map (GPIO21/22, 32/33/34, 5/18/23/19/27, 25/26/14, 13, 4, 16, 17)
+[ ] RC522 powered from 3.3 V, never 5 V
+[ ] I2C addresses 0x48, 0x57, 0x76 do not clash
+[ ] Substitutions table present and honest
+[ ] NTC divider: 3V3 - 10 k - node - NTC - GND, node on GPIO34
+[ ] Lead-off gives POOR_SIGNAL and never CRITICAL
+[ ] Countdown can be cancelled by a short press
+[ ] Serial packets match the JSON format
+[ ] No medical claims in the firmware text

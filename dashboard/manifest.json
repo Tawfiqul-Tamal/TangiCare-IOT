@@ -1,0 +1,9 @@
+{
+  "name": "TangiCare-IoT Health Monitor",
+  "short_name": "TangiCare",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#111a1e",
+  "theme_color": "#0d9488",
+  "description": "ESP32 Tangible Health Monitor with MIT-BIH ML, PDF Reports, Nearest Hospitals & SOS Alert"
+}

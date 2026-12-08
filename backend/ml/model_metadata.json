@@ -1,0 +1,154 @@
+{
+  "model_name": "TangiCare Soft-Voting Ensemble (RF + ExtraTrees + GradientBoosting)",
+  "dataset_source": "GitHub - Compiled MIT-BIH Arrhythmia (dhiah-dev/Dataset-Compiled-ECG-MIT-BIH-Arrhythmia)",
+  "dataset_url": "https://raw.githubusercontent.com/dhiah-dev/Dataset-Compiled-ECG-MIT-BIH-Arrhythmia/main/Compiled-ECG-MIT-BIH-Arrhytmia.csv",
+  "trained_at": "2026-12-08T14:10:50.677569+00:00",
+  "total_records": 500,
+  "samples_per_record": 3600,
+  "sampling_rate_hz": 360,
+  "train_size": 400,
+  "test_size": 100,
+  "cv_5fold_accuracy_mean": 0.9025,
+  "cv_5fold_accuracy_std": 0.033,
+  "test_accuracy_5class": 0.94,
+  "test_macro_f1": 0.9384,
+  "test_binary_normal_vs_arrhythmia_acc": 0.96,
+  "classes": [
+    "F",
+    "N",
+    "Q",
+    "S",
+    "V"
+  ],
+  "class_counts": {
+    "N": 100,
+    "S": 100,
+    "V": 100,
+    "F": 100,
+    "Q": 100
+  },
+  "confusion_matrix": [
+    [
+      19,
+      0,
+      0,
+      0,
+      1
+    ],
+    [
+      0,
+      20,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      20,
+      0,
+      0
+    ],
+    [
+      1,
+      4,
+      0,
+      15,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      20
+    ]
+  ],
+  "classification_report": {
+    "F": {
+      "precision": 0.95,
+      "recall": 0.95,
+      "f1-score": 0.95,
+      "support": 20.0
+    },
+    "N": {
+      "precision": 0.8333333333333334,
+      "recall": 1.0,
+      "f1-score": 0.9090909090909091,
+      "support": 20.0
+    },
+    "Q": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 20.0
+    },
+    "S": {
+      "precision": 1.0,
+      "recall": 0.75,
+      "f1-score": 0.8571428571428571,
+      "support": 20.0
+    },
+    "V": {
+      "precision": 0.9523809523809523,
+      "recall": 1.0,
+      "f1-score": 0.975609756097561,
+      "support": 20.0
+    },
+    "accuracy": 0.94,
+    "macro avg": {
+      "precision": 0.9471428571428572,
+      "recall": 0.9400000000000001,
+      "f1-score": 0.9383687044662654,
+      "support": 100.0
+    },
+    "weighted avg": {
+      "precision": 0.9471428571428572,
+      "recall": 0.94,
+      "f1-score": 0.9383687044662655,
+      "support": 100.0
+    }
+  },
+  "top_features": [
+    {
+      "feature": "beat_bin_7",
+      "importance": 0.0932
+    },
+    {
+      "feature": "beat_bin_6",
+      "importance": 0.0735
+    },
+    {
+      "feature": "hf_qrs_ratio",
+      "importance": 0.0608
+    },
+    {
+      "feature": "psd_0.5_4",
+      "importance": 0.0452
+    },
+    {
+      "feature": "beat_bin_1",
+      "importance": 0.0423
+    },
+    {
+      "feature": "d2_rms",
+      "importance": 0.0372
+    },
+    {
+      "feature": "spectral_entropy",
+      "importance": 0.034
+    },
+    {
+      "feature": "beat_bin_0",
+      "importance": 0.0337
+    },
+    {
+      "feature": "psd_12_25",
+      "importance": 0.0332
+    },
+    {
+      "feature": "beat_bin_2",
+      "importance": 0.0304
+    }
+  ]
+}
