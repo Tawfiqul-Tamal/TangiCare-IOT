@@ -56,7 +56,7 @@ Optional environment variables:
 4. Share your public HTTPS URL (e.g., `https://tangicare-iot.onrender.com`). Anyone on any phone/laptop can test simulations, ML personal data, PDF reports, and nearest hospitals without your laptop being on — while only **Admin** (`username: admin`) can change system/SOS settings or moderate/delete records.
 
 ### Vercel
-The root `pyproject.toml`, `requirements.txt`, and `vercel.json` configure Vercel to load `backend/server.py`, install `backend/requirements.txt`, and bundle the dashboard assets. Add these environment variables in the Vercel project settings:
+In Vercel **Project Settings → Build and Deployment → Root Directory**, select the repository root (`.`), not `backend`. The root `pyproject.toml`, `requirements.txt`, and `vercel.json` then configure Vercel to load `backend/server.py`, install `backend/requirements.txt`, and bundle the dashboard assets. Add these environment variables in the Vercel project settings:
 - `TANGICARE_ADMIN_PASSWORD` — choose a strong Admin password.
 - `TANGICARE_SECRET` — set a long random value for Flask session signing.
 
